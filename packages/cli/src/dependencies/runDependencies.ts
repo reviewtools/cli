@@ -3,6 +3,7 @@ import type {
   DependencyChanges,
   Metric,
   PackageVersion,
+  Vulnerability,
 } from "@reviewtools/shared";
 import { metricReportLimits } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
@@ -10,18 +11,19 @@ import type { RunContext } from "../report/createMetricReporter.ts";
 import { createMetricReporter } from "../report/createMetricReporter.ts";
 import type { FoundVulnerability } from "./auditPackages.ts";
 import { auditPackages } from "./auditPackages.ts";
-import { comparePackages } from "./comparePackages.ts";
+import { comparePackages, listDuplicated } from "./comparePackages.ts";
 import { findLockfile } from "./findLockfile.ts";
 import { limitChanges } from "./limitChanges.ts";
+import { limitLockedPackages } from "./limitLockedPackages.ts";
 import type { DependenciesCommand } from "./parseDependencies.ts";
 import { readInstalledPackages } from "./readInstalledPackages.ts";
 import { readLockedPackages } from "./readLockedPackages.ts";
 
-const countDuplicated = (packages: readonly PackageVersion[]): number =>
-  Map.groupBy(packages, ({ name }) => name)
-    .values()
-    .filter((versions) => versions.length > 1)
-    .toArray().length;
+/** The id is of no use once they are counted. */
+const withoutId = ({
+  id,
+  ...vulnerability
+}: FoundVulnerability): Vulnerability => vulnerability;
 
 interface ListChangesParams {
   lockfile: string;
@@ -57,7 +59,7 @@ const listChanges = async ({
     duplicated,
     vulnerabilities: vulnerabilities
       .filter(({ name, version }) => newKeys.has(`${name}@${version}`))
-      .map(({ id, ...vulnerability }) => vulnerability),
+      .map(withoutId),
   });
 };
 
@@ -89,6 +91,7 @@ export const runDependencies = async ({
       `${basename(lockfile)} is not in the commit ${commit.commit.slice(0, 7)}: commit it first`,
     );
   }
+  const duplicated = listDuplicated(head);
   const vulnerabilities = isAudited ? await auditPackages(head) : [];
 
   const count = (
@@ -105,7 +108,7 @@ export const runDependencies = async ({
   });
   const metrics = [
     count("Packages", head.length, "neutral", maxPackages),
-    count("Duplicated packages", countDuplicated(head), "lower", maxDuplicates),
+    count("Duplicated packages", duplicated.length, "lower", maxDuplicates),
   ];
   if (isAudited) {
     const advisories = new Set(
@@ -121,5 +124,12 @@ export const runDependencies = async ({
       : readLockedPackages({ lockfile, commit: baseCommit });
   const details =
     base && (await listChanges({ lockfile, base, head, vulnerabilities }));
-  await send({ metrics, ...(details ? { details } : {}) });
+  const packages = limitLockedPackages(
+    {
+      duplicated,
+      ...(isAudited ? { vulnerabilities: vulnerabilities.map(withoutId) } : {}),
+    },
+    details,
+  );
+  await send({ metrics, packages, ...(details ? { details } : {}) });
 };

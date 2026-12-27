@@ -137,6 +137,22 @@ export interface Vulnerability {
   url?: string;
 }
 
+/** In several versions at once. */
+export interface DuplicatedPackage {
+  name: string;
+  /** Two at least, the most recent first. */
+  versions: string[];
+}
+
+/** What to look at in a whole lockfile, whatever changed. */
+export interface LockedPackages {
+  duplicated: DuplicatedPackage[];
+  /** The worst first. Absent without an audit: none known is an empty list. */
+  vulnerabilities?: Vulnerability[];
+  /** How many more there are, past the limits of a report. */
+  omitted: number;
+}
+
 /** What a pull request does to the packages of a lockfile. */
 export interface DependencyChanges {
   kind: "dependencies";
@@ -144,7 +160,7 @@ export interface DependencyChanges {
   removed: PackageVersion[];
   changed: ChangedPackage[];
   /** In several versions now, and not on the base. */
-  duplicated: { name: string; versions: string[] }[];
+  duplicated: DuplicatedPackage[];
   /** Of what was added or changed; empty without an audit. */
   vulnerabilities: Vulnerability[];
   /** How many more there are, past the limits of a report. */
@@ -190,6 +206,8 @@ export const metricReportLimits = {
   failureLength: 500,
   /** Of each list of packages. */
   packages: 100,
+  /** Of each list of a whole lockfile. */
+  lockedPackages: 500,
   versionLength: 100,
   licenseLength: 100,
   exports: 1000,
@@ -211,4 +229,6 @@ export interface MetricReportInput extends CommitInput {
   exports?: ApiExport[];
   /** With the tool `coverage` only. */
   coverage?: CoverageFiles;
+  /** With the tool `dependencies` only. */
+  packages?: LockedPackages;
 }

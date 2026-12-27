@@ -21,7 +21,7 @@ interface CreateMetricReporterParams extends ProjectCommand, RunContext {
 
 type MeasuredReport = Pick<
   MetricReportInput,
-  "coverage" | "details" | "exports" | "metrics" | "skipsReview"
+  "coverage" | "details" | "exports" | "metrics" | "packages" | "skipsReview"
 >;
 
 export interface MetricReporter {
@@ -49,7 +49,14 @@ export const createMetricReporter = ({
   return {
     commit,
     isMainline,
-    send: async ({ metrics, details, exports, coverage, skipsReview }) => {
+    send: async ({
+      metrics,
+      details,
+      exports,
+      coverage,
+      packages,
+      skipsReview,
+    }) => {
       const report = await client.createMetricReport({
         ...commit,
         tool,
@@ -60,6 +67,7 @@ export const createMetricReporter = ({
         ...(details ? { details } : {}),
         ...(exports ? { exports } : {}),
         ...(coverage ? { coverage } : {}),
+        ...(packages ? { packages } : {}),
       });
       if (!report) {
         console.warn(limitReachedMessage);
