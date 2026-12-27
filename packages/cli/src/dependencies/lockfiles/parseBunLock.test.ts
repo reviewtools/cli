@@ -36,10 +36,15 @@ const content = `{
 test("reads the packages, and who asks for them", () => {
   expect(parseBunLock(content, () => [])).toEqual([
     { name: "@babel/core", version: "7.29.0", isDirect: false },
-    { name: "forked", version: "github:owner/forked#47ccb63", isDirect: true },
+    {
+      name: "forked",
+      version: "github:owner/forked#47ccb63",
+      isDirect: true,
+      isDev: true,
+    },
     { name: "react", version: "19.0.0", isDirect: true },
     { name: "string-width", version: "4.2.3", isDirect: true },
-    { name: "react", version: "18.3.1", isDirect: true },
+    { name: "react", version: "18.3.1", isDirect: true, isDev: true },
   ]);
 });
 

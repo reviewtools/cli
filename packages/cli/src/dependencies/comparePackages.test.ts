@@ -23,6 +23,21 @@ test("a version that takes the place of another is a change", () => {
   });
 });
 
+test("a change says if it is for development now", () => {
+  const [react] = list("react@18.3.1!");
+  const [next] = list("react@19.0.0!");
+  const { changed } = comparePackages([react!], [{ ...next!, isDev: true }]);
+  expect(changed).toEqual([
+    {
+      name: "react",
+      from: "18.3.1",
+      to: "19.0.0",
+      isDirect: true,
+      isDev: true,
+    },
+  ]);
+});
+
 test("among several versions, those of the same major go together", () => {
   expect(
     comparePackages(

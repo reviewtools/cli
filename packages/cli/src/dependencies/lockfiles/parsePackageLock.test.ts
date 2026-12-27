@@ -1,9 +1,16 @@
 import { expect, test } from "vitest";
 import { parsePackageLock } from "./parsePackageLock.ts";
 
-const parse = (lockfile: object): [string, string, boolean][] =>
+/** Whether it is direct, or `dev`. */
+type Asked = boolean | "dev";
+
+const parse = (lockfile: object): [string, string, Asked][] =>
   parsePackageLock(JSON.stringify(lockfile), () => []).map(
-    ({ name, version, isDirect }) => [name, version, isDirect],
+    ({ name, version, isDirect, isDev }) => [
+      name,
+      version,
+      isDev ? "dev" : isDirect,
+    ],
   );
 
 const registry = "https://registry.npmjs.org";
@@ -44,19 +51,21 @@ test("reads the packages, and who asks for them", () => {
         "packages/ui": {
           name: "@scope/ui",
           version: "1.0.0",
-          dependencies: { react: "^18.0.0", scheduler: "*" },
+          dependencies: { scheduler: "*" },
+          devDependencies: { react: "^18.0.0" },
+          peerDependencies: { react: ">=18" },
         },
         "packages/ui/node_modules/react": { version: "18.3.1" },
       },
     }),
   ).toEqual([
-    ["forked", "git+ssh://git@github.com/owner/forked.git#47ccb63", true],
+    ["forked", "git+ssh://git@github.com/owner/forked.git#47ccb63", "dev"],
     ["react", "19.0.0", true],
     ["react-dom", "19.0.0", false],
     ["scheduler", "0.25.0", false],
     ["scheduler", "0.26.0", true],
     ["string-width", "4.2.3", true],
-    ["react", "18.3.1", true],
+    ["react", "18.3.1", "dev"],
   ]);
 });
 

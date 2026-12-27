@@ -3,7 +3,7 @@ import type { PackageVersion } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
 import type { Git } from "../git/createGit.ts";
 import { createGit } from "../git/createGit.ts";
-import type { RequestedPackages } from "./lockfiles/LockfileParser.ts";
+import type { Manifest } from "./lockfiles/LockfileParser.ts";
 import { getLockfileParser } from "./lockfiles/lockfileParsers.ts";
 
 interface ReadLockedPackagesParams {
@@ -12,8 +12,8 @@ interface ReadLockedPackagesParams {
   commit: string;
 }
 
-/** Of the package.json files of a commit, those under the lockfile. */
-const readRequested = (git: Git, commit: string): RequestedPackages[] =>
+/** The package.json files of a commit, those under the lockfile. */
+const readManifests = (git: Git, commit: string): Manifest[] =>
   git
     .run("ls-tree", "-r", "-z", "--name-only", commit)
     .split("\0")
@@ -25,12 +25,8 @@ const readRequested = (git: Git, commit: string): RequestedPackages[] =>
       try {
         const manifest = JSON.parse(
           git.run("show", `${commit}:./${path}`),
-        ) as Record<string, RequestedPackages | undefined>;
-        return {
-          ...manifest.dependencies,
-          ...manifest.devDependencies,
-          ...manifest.optionalDependencies,
-        };
+        ) as Manifest | null;
+        return { ...manifest };
       } catch {
         // A template, or a fixture of a test.
         return {};
@@ -48,7 +44,7 @@ export const readLockedPackages = ({
   const parse = getLockfileParser(name);
   if (content === undefined || !parse) return undefined;
   try {
-    return parse(content, () => readRequested(git, commit));
+    return parse(content, () => readManifests(git, commit));
   } catch (error) {
     throw new CliError(
       `Cannot read ${name} of the commit ${commit.slice(0, 7)}: ${(error as Error).message}`,

@@ -1,6 +1,7 @@
 import { metricReportLimits } from "@reviewtools/shared";
 import type { PackageVersion } from "@reviewtools/shared";
 import { cutPath } from "../../files/cutPath.ts";
+import type { Manifest, RequestedPackages } from "./LockfileParser.ts";
 
 export interface PackageReference {
   name: string;
@@ -32,19 +33,51 @@ const cleanVersion = (version: string): string =>
     metricReportLimits.versionLength,
   );
 
-/** Each version once, direct when one of the package.json files asks for it. */
+/** What the package.json files ask for. */
+export interface DirectPackages<Packages> {
+  runtime: Packages;
+  dev: Packages;
+}
+
+/** A peer is for development when that is what installs it. */
+export const splitManifest = ({
+  dependencies,
+  devDependencies,
+  optionalDependencies,
+  peerDependencies,
+}: Manifest): DirectPackages<RequestedPackages> => {
+  // Written by hand, any of them may be null.
+  const dev = { ...devDependencies };
+  const peers = Object.entries({ ...peerDependencies }).filter(
+    ([name]) => !Object.hasOwn(dev, name),
+  );
+  return {
+    runtime: {
+      ...Object.fromEntries(peers),
+      ...dependencies,
+      ...optionalDependencies,
+    },
+    dev,
+  };
+};
+
+/**
+ * Each version once, direct when one of the package.json files asks for it, and
+ * for development when none asks for it otherwise.
+ */
 export const listPackages = (
   references: Iterable<PackageReference>,
-  directKeys: ReadonlySet<string>,
+  { runtime, dev }: DirectPackages<ReadonlySet<string>>,
 ): PackageVersion[] => {
   const packages = new Map<string, PackageVersion>();
   for (const { name, version } of references) {
     const key = toKey({ name, version });
-    const isDirect = directKeys.has(key) || packages.get(key)?.isDirect;
+    const isDev = dev.has(key) && !runtime.has(key);
     packages.set(key, {
       name,
       version: cleanVersion(version),
-      isDirect: isDirect ?? false,
+      isDirect: isDev || runtime.has(key),
+      ...(isDev ? { isDev } : {}),
     });
   }
   return [...packages.values()];

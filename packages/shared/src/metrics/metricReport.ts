@@ -76,6 +76,8 @@ export interface PackageVersion {
   version: string;
   /** Asked for by a package.json of the repository, not by another package. */
   isDirect: boolean;
+  /** Direct, and only among `devDependencies`. Absent when it is not known. */
+  isDev?: boolean;
 }
 
 export interface AddedPackage extends PackageVersion {
@@ -89,6 +91,8 @@ export interface ChangedPackage {
   from: string;
   to: string;
   isDirect: boolean;
+  /** As that of a `PackageVersion`, once changed. */
+  isDev?: boolean;
 }
 
 export type Severity = "critical" | "high" | "low" | "moderate";

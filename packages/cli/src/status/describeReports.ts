@@ -33,8 +33,9 @@ const describeDependencies = ({
   ),
   ...added
     .filter(({ isDirect }) => isDirect)
-    .map(({ name, version, bytes, license }) => {
+    .map(({ name, version, isDev, bytes, license }) => {
       const facts = [
+        ...(isDev ? ["dev"] : []),
         ...(bytes === undefined ? [] : [formatMetricValue(bytes, "bytes")]),
         ...(license === undefined ? [] : [license]),
       ];

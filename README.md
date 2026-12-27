@@ -273,7 +273,8 @@ npx @reviewtools/cli dependencies --project app --audit --max-duplicates 20
 
 Counts the packages of the lockfile, each version of them, and those installed in
 several versions. In a pull request, lists the ones that are added, updated and
-removed since the base, first those a `package.json` of the repository asks for.
+removed since the base, first those a `package.json` of the repository asks for, and
+says which are only in `devDependencies`.
 Run it once the packages are installed: it reads the size and the license of the
 new ones in `node_modules`, and downloads nothing.
 
