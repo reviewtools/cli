@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.2.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fshared%400.1.0...%40reviewtools%2Fshared%400.2.0) (2026-12-27)
+
+### Features
+
+* tell which packages are only for development ([#1](https://github.com/reviewtools/cli/issues/1))
+
 ## 0.1.0 (2026-12-27)
 
 ### Features

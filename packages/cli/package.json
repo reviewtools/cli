@@ -1,6 +1,6 @@
 {
   "name": "@reviewtools/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, dependencies, exported API, coverage, test results, any metric, and comments, for people and for coding agents",
   "keywords": [
     "api-changes",
