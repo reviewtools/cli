@@ -16,7 +16,9 @@ Builds, browsers and measures run on your side, and only results are sent: see
 
 ## Start
 
-The url of the server and the token of the repository come from the environment:
+Add the repository in the app first. GitHub Actions then needs no secret: see
+[the workflow](#github-actions). Elsewhere, the url of the server and the token of
+the repository come from the environment:
 
 ```sh
 export REVIEWTOOLS_URL=https://…
@@ -145,6 +147,14 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  # Signs in as this repository: there is no secret to keep.
+  id-token: write
+
+env:
+  REVIEWTOOLS_URL: ${{ vars.REVIEWTOOLS_URL }}
+
 jobs:
   visual:
     runs-on: ubuntu-latest
@@ -160,10 +170,6 @@ jobs:
       - run: npx storybook build
       - run: npx @reviewtools/cli install-browser --with-deps
       - run: npx @reviewtools/cli visual --project ui --storybook-dir storybook-static
-        # Only for the steps that need it, not for `npm ci`.
-        env: &reviewtools
-          REVIEWTOOLS_URL: ${{ vars.REVIEWTOOLS_URL }}
-          REVIEWTOOLS_TOKEN: ${{ secrets.REVIEWTOOLS_TOKEN }}
 
   measure:
     runs-on: ubuntu-latest
@@ -177,32 +183,39 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx @reviewtools/cli size --project website --max-increase 10kB dist
-        env: *reviewtools
       - run: >
           npx vitest run --coverage --coverage.reporter=lcovonly
           --reporter=default --reporter=junit --outputFile.junit=junit.xml
       - run: npx @reviewtools/cli coverage --project website coverage/lcov.info
-        env: *reviewtools
       # Failed tests are what it is for.
       - if: ${{ !cancelled() }}
         run: npx @reviewtools/cli tests --project website junit.xml
-        env: *reviewtools
       - run: >
           npx @reviewtools/cli comment --key preview --title Preview
           --body "https://pr-${{ github.event.number }}.example.com"
-        env: *reviewtools
 ```
 
 The run on `main` gives pull requests their reference. In a monorepo, run a
 command once per package, each with its own `--project`.
 
-GitHub gives no secret to the pull requests of forks: skip these steps there with
+With `id-token: write`, GitHub gives the job a token that says which repository it
+runs for, and that expires within minutes. The CLI asks for one meant for your
+server alone. The repository must have been added in the app before.
+
+GitHub gives neither this permission nor a secret to the pull requests of forks:
+skip these steps there with
 `if: github.event.pull_request.head.repo.fork != true`.
+
+## Other CIs
+
+Set `REVIEWTOOLS_URL`, and `REVIEWTOOLS_TOKEN` to the token of the repository, kept
+as a secret. Give them to the steps that run the CLI only, not to the one that
+installs packages. In GitHub Actions too, a `REVIEWTOOLS_TOKEN` is used first.
 
 ## Without a CI
 
-The commands run on any machine, from a clone whose changes are committed. Tell
-them the pull request, whose last commit must be the one checked out:
+The commands run on any machine with `REVIEWTOOLS_URL` and `REVIEWTOOLS_TOKEN`, from
+a clone whose changes are committed. Tell them the pull request, whose last commit must be the one checked out:
 
 ```sh
 npx @reviewtools/cli size --project website --pull-request 12 dist
@@ -345,6 +358,9 @@ Never the content of a measured file.
 `status` sends nothing. It reads the reports of the repository and their images
 with the same token: whoever holds `REVIEWTOOLS_TOKEN` can see them, so keep it as
 you keep the code.
+
+In GitHub Actions without this token, the CLI also asks GitHub for the identity of
+the job, and sends it to your server.
 
 ## Storybook on the web
 

@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { commentLimits, isCommentKey } from "@reviewtools/shared";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import { parsePullRequest } from "../command/parsePullRequest.ts";
 
 export type CommentSource =
@@ -50,7 +51,7 @@ export const commentDefinition: CommandDefinition<CommentCommand> = {
 
 Writes a section of the one comment reviewtools keeps on a pull request. Sent
 again under the same key, it replaces the one before. Outside a pull request, it
-does nothing. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+does nothing.
 
 Options:
   --key <key>
@@ -62,7 +63,9 @@ Options:
   --file <path>
     A file that holds it, or - for the standard input.
   --pull-request <number>
-    That of the GitHub Actions run by default.`,
+    That of the GitHub Actions run by default.
+
+${environmentUsage}`,
   parse: (args) => {
     const { values } = parseArgs({
       args,

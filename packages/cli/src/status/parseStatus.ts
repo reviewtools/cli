@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 
 export interface StatusCommand {
   name: "status";
@@ -30,7 +31,7 @@ export const statusDefinition: CommandDefinition<StatusCommand> = {
 
 Reads what the reports of a commit say: limits passed, failed tests, uncovered
 lines, stories that changed, and what reviewers asked for. Needs neither a clean
-tree nor the history. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+tree nor the history.
 
 Exits with 0 when everything passes, 1 when something is to fix, to review or
 still being compared, 2 when the command is wrong.
@@ -45,7 +46,9 @@ Options:
     Prints everything as JSON, for a program or an agent.
   --images <directory>
     Downloads the images of each story that changed: before, after, and their
-    difference.`,
+    difference.
+
+${environmentUsage}`,
   parse: (args) => {
     const { values } = parseArgs({
       args,

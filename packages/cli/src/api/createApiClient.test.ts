@@ -1,9 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { createApiClient } from "./createApiClient.ts";
+import { createSecretCredentials } from "./credentials.ts";
 
 const client = createApiClient({
   serverUrl: "https://reviewtools.example",
-  token: "secret",
+  credentials: createSecretCredentials("secret"),
   retryDelayMs: 0,
 });
 

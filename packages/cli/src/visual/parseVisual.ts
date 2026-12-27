@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import {
   parseProject,
@@ -23,13 +24,15 @@ export const visualDefinition: CommandDefinition<VisualCommand> = {
   usage: `Usage: reviewtools visual <storybook> --project <name> [options]
 
 Captures every story and sends the images, to be compared with those of the base
-branch. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+branch.
 
 ${storybookUsage}
 
 Options:
 ${projectUsage}
-${modesUsage}`,
+${modesUsage}
+
+${environmentUsage}`,
   parse: (args) => {
     const { values } = parseArgs({
       args,

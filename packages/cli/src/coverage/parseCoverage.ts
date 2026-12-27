@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import { parsePatterns, parsePercent } from "../command/parseValues.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import {
@@ -20,8 +21,7 @@ export const coverageDefinition: CommandDefinition<CoverageCommand> = {
   usage: `Usage: reviewtools coverage --project <name> [options] <lcov file|glob>...
 
 Reads LCOV files and merges them, as those of sharded tests. In a pull request
-or on a branch, tells which changed lines no test runs. Reads REVIEWTOOLS_URL and
-REVIEWTOOLS_TOKEN.
+or on a branch, tells which changed lines no test runs.
 
 Options:
 ${projectUsage}
@@ -30,7 +30,9 @@ ${projectUsage}
   --max-decrease <points>
     How much less than the base the coverage of the lines may be.
   --min-changed <percent>
-    The least coverage of the changed lines allowed.`,
+    The least coverage of the changed lines allowed.
+
+${environmentUsage}`,
   parse: (args) => {
     const { values, positionals } = parseArgs({
       args,

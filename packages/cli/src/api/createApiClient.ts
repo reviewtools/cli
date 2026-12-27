@@ -9,6 +9,7 @@ import type {
   VisualReportInput,
 } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
+import type { Credentials } from "./credentials.ts";
 
 const maxAttempts = 3;
 const requestTimeoutMs = 60_000;
@@ -49,7 +50,7 @@ interface SendImageParams {
 
 interface CreateApiClientParams {
   serverUrl: string;
-  token: string;
+  credentials: Credentials;
   /** Before the second attempt; doubles for the next one. */
   retryDelayMs?: number;
 }
@@ -83,12 +84,15 @@ const readRetryAfter = ({ status, headers }: Response): number | undefined => {
  */
 export const createApiClient = ({
   serverUrl,
-  token,
+  credentials,
   retryDelayMs = 1000,
 }: CreateApiClientParams): ApiClient => {
   const baseUrl = new URL("/api/cli", serverUrl).href;
 
-  const send = ({ method, path, body }: RequestParams): Promise<Response> =>
+  const send = (
+    { method, path, body }: RequestParams,
+    token: string,
+  ): Promise<Response> =>
     fetch(`${baseUrl}${path}`, {
       method,
       headers: {
@@ -101,12 +105,21 @@ export const createApiClient = ({
       signal: AbortSignal.timeout(requestTimeoutMs),
     });
 
+  /** A token that may be renewed is, once, when the server refuses it. */
+  const sendSigned = async (params: RequestParams): Promise<Response> => {
+    const token = await credentials.read();
+    const response = await send(params, token);
+    if (response.status !== 401 || !credentials.forget) return response;
+    credentials.forget(token);
+    return send(params, await credentials.read());
+  };
+
   const request = async (params: RequestParams): Promise<Response> => {
     let busyMs = 0;
     for (let attempt = 1; ; attempt++) {
       const isLast = attempt === maxAttempts;
       try {
-        const response = await send(params);
+        const response = await sendSigned(params);
         const retryAfterMs = readRetryAfter(response);
         if (retryAfterMs !== undefined && busyMs + retryAfterMs <= maxBusyMs) {
           // One second at least: "now" must not become a loop.
@@ -118,6 +131,8 @@ export const createApiClient = ({
         }
         if (response.status < 500 || isLast) return response;
       } catch (error) {
+        // There is no token to send.
+        if (error instanceof CliError) throw error;
         if (isLast) {
           throw new CliError(`${serverUrl} does not answer`, { cause: error });
         }
@@ -129,7 +144,7 @@ export const createApiClient = ({
   const expectOk = async (response: Response): Promise<Response> => {
     if (response.ok) return response;
     if (response.status === 401) {
-      throw new CliError("REVIEWTOOLS_TOKEN is not the token of a repository");
+      throw new CliError(credentials.refusedMessage);
     }
     if (response.status === 429 || response.status === 503) {
       throw new CliError(`${serverUrl} is too busy: try again later`);

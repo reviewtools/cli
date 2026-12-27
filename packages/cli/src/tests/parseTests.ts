@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import { parsePatterns } from "../command/parseValues.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import {
@@ -18,10 +19,12 @@ export const testsDefinition: CommandDefinition<TestsCommand> = {
   usage: `Usage: reviewtools tests --project <name> [options] <junit xml file|glob>...
 
 Counts the tests of JUnit XML files, which most tools write, and lists those that
-failed. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+failed.
 
 Options:
-${projectUsage}`,
+${projectUsage}
+
+${environmentUsage}`,
   parse: (args) => {
     const { values, positionals } = parseArgs({
       args,

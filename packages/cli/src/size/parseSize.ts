@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import type { MetricLimits } from "@reviewtools/shared";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import { parseMetricName, parsePatterns } from "../command/parseValues.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import {
@@ -39,7 +40,7 @@ export const sizeDefinition: CommandDefinition<SizeCommand> = {
   usage: `Usage: reviewtools size --project <name> [options] <path|glob>...
 
 Measures the files, and every file under a directory. Symbolic links are not
-followed. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+followed.
 
 Options:
 ${projectUsage}
@@ -50,7 +51,9 @@ ${projectUsage}
   --max <size>
     The largest total allowed, as 300kB, 1.5MB or 500 (bytes).
   --max-increase <size>
-    How much more than the base the total may be.`,
+    How much more than the base the total may be.
+
+${environmentUsage}`,
   parse: (args) => {
     const { values, positionals } = parseArgs({
       args,

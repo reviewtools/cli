@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import type { Metric, MetricDirection, MetricUnit } from "@reviewtools/shared";
 import { metricDirections, metricUnits } from "@reviewtools/shared";
 import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { environmentUsage } from "../command/environmentUsage.ts";
 import { parseAmount, parseMetricName } from "../command/parseValues.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import {
@@ -85,7 +86,7 @@ export const metricsDefinition: CommandDefinition<MetricsCommand> = {
   usage: `Usage: reviewtools metrics --project <name> --name <name> --value <number> [options]
        reviewtools metrics --project <name> --file <metrics.json>
 
-Sends one metric, or those of a file. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+Sends one metric, or those of a file.
 
 Options:
 ${projectUsage}
@@ -100,7 +101,9 @@ ${projectUsage}
   --file <metrics.json>
     An array of metrics: [{"name": "Routes", "value": 12, "unit": "count",
     "better": "neutral", "limits": {"max": 20}}]. The limits are min, max,
-    maxIncrease and maxDecrease, all optional.`,
+    maxIncrease and maxDecrease, all optional.
+
+${environmentUsage}`,
   parse: (args) => {
     const { values } = parseArgs({
       args,
