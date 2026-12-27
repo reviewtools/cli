@@ -1,11 +1,13 @@
 import type {
   CommitReport,
   CommitReports,
+  DependencyChanges,
   MetricDetails,
   NumbersReport,
   StoriesReport,
   StoryChange,
 } from "@reviewtools/shared";
+import { formatMetricValue } from "@reviewtools/shared";
 import { describeMetric } from "../report/describeMetricReport.ts";
 import { limitLines } from "../report/limitLines.ts";
 import { describeFailures } from "../visual/describeFailures.ts";
@@ -19,20 +21,55 @@ const toLine = (text: string): string =>
     .replaceAll(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+/gu, " ")
     .trim();
 
+/** What someone chose to add, and what is wrong with the rest. */
+const describeDependencies = ({
+  added,
+  duplicated,
+  vulnerabilities,
+}: DependencyChanges): string[] => [
+  ...vulnerabilities.map(
+    ({ name, version, severity, title }) =>
+      `vulnerable: ${name} ${version} (${severity}): ${title}`,
+  ),
+  ...added
+    .filter(({ isDirect }) => isDirect)
+    .map(({ name, version, bytes, license }) => {
+      const facts = [
+        ...(bytes === undefined ? [] : [formatMetricValue(bytes, "bytes")]),
+        ...(license === undefined ? [] : [license]),
+      ];
+      return `added: ${name} ${version}${facts.length > 0 ? ` (${facts.join(", ")})` : ""}`;
+    }),
+  ...duplicated.map(
+    ({ name, versions }) =>
+      `in several versions: ${name} ${versions.join(", ")}`,
+  ),
+];
+
 const describeDetails = (details: MetricDetails | null): string[] => {
-  if (!details) return [];
-  if (details.kind === "failed-tests") {
-    return details.tests.map(
-      ({ name, message }) =>
-        `failed: ${name}${message === undefined ? "" : `: ${message}`}`,
-    );
+  switch (details?.kind) {
+    case "failed-tests": {
+      return details.tests.map(
+        ({ name, message }) =>
+          `failed: ${name}${message === undefined ? "" : `: ${message}`}`,
+      );
+    }
+    case "uncovered-lines": {
+      return details.files.flatMap(({ path, lines }) =>
+        lines.map(
+          ([first, last]) =>
+            `not tested: ${path}:${first === last ? first : `${first}-${last}`}`,
+        ),
+      );
+    }
+    case "dependencies": {
+      return describeDependencies(details);
+    }
+    // None, or of a server that knows more than this version of the CLI.
+    default: {
+      return [];
+    }
   }
-  return details.files.flatMap(({ path, lines }) =>
-    lines.map(
-      ([first, last]) =>
-        `not tested: ${path}:${first === last ? first : `${first}-${last}`}`,
-    ),
-  );
 };
 
 const describeNumbers = ({ metrics, details }: NumbersReport): string[][] => [

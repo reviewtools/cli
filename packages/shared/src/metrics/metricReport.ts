@@ -1,10 +1,16 @@
 import type { CommitInput } from "../report.ts";
 
 /** What measured a report; `metrics` is anything a project measures itself. */
-export type MetricTool = "coverage" | "metrics" | "size" | "tests";
+export type MetricTool =
+  | "coverage"
+  | "dependencies"
+  | "metrics"
+  | "size"
+  | "tests";
 
 export const metricTools: readonly MetricTool[] = [
   "coverage",
+  "dependencies",
   "metrics",
   "size",
   "tests",
@@ -63,8 +69,54 @@ export interface FailedTest {
   message?: string;
 }
 
+export interface PackageVersion {
+  name: string;
+  version: string;
+  /** Asked for by a package.json of the repository, not by another package. */
+  isDirect: boolean;
+}
+
+export interface AddedPackage extends PackageVersion {
+  /** Installed, in bytes. Absent when it is not in node_modules. */
+  bytes?: number;
+  license?: string;
+}
+
+export interface ChangedPackage {
+  name: string;
+  from: string;
+  to: string;
+  isDirect: boolean;
+}
+
+export type Severity = "critical" | "high" | "low" | "moderate";
+
+export interface Vulnerability {
+  name: string;
+  version: string;
+  severity: Severity;
+  title: string;
+  /** Of the advisory, https. */
+  url?: string;
+}
+
+/** What a pull request does to the packages of a lockfile. */
+export interface DependencyChanges {
+  kind: "dependencies";
+  added: AddedPackage[];
+  removed: PackageVersion[];
+  changed: ChangedPackage[];
+  /** In several versions now, and not on the base. */
+  duplicated: { name: string; versions: string[] }[];
+  /** Of what was added or changed; empty without an audit. */
+  vulnerabilities: Vulnerability[];
+  /** How many more there are, past the limits of a report. */
+  omitted: number;
+}
+
 /** What to look at besides the numbers. */
 export type MetricDetails =
+  | DependencyChanges
   | { kind: "failed-tests"; tests: FailedTest[] }
   /** Changed by the pull request, and run by no test. */
   | { kind: "uncovered-lines"; files: UncoveredFile[] };
@@ -78,6 +130,10 @@ export const metricReportLimits = {
   pathLength: 500,
   failedTests: 50,
   failureLength: 500,
+  /** Of each list of packages. */
+  packages: 100,
+  versionLength: 100,
+  licenseLength: 100,
 } as const;
 
 export interface MetricReportInput extends CommitInput {

@@ -133,6 +133,61 @@ test("numbers say which limits they pass, and where to look", () => {
   ]);
 });
 
+test("dependencies say what was asked for, and what is wrong", () => {
+  const lines = describeReports(
+    createTestReports({
+      reports: [
+        createTestNumbers({
+          tool: "dependencies",
+          summary: "Packages: 902 (+2)",
+          details: {
+            kind: "dependencies",
+            added: [
+              {
+                name: "date-fns",
+                version: "4.1.0",
+                isDirect: true,
+                bytes: 22_600_000,
+                license: "MIT",
+              },
+              { name: "left-pad", version: "1.3.0", isDirect: true },
+              { name: "nested", version: "1.0.0", isDirect: false },
+            ],
+            removed: [{ name: "gone", version: "1.0.0", isDirect: true }],
+            changed: [],
+            duplicated: [{ name: "ms", versions: ["2.1.3", "2.0.0"] }],
+            vulnerabilities: [
+              {
+                name: "nested",
+                version: "1.0.0",
+                severity: "high",
+                title: "Injection",
+              },
+            ],
+            omitted: 0,
+          },
+        }),
+      ],
+    }),
+  );
+  expect(lines.slice(1)).toEqual([
+    "dependencies/website: passing. Packages: 902 (+2)",
+    "  vulnerable: nested 1.0.0 (high): Injection",
+    "  added: date-fns 4.1.0 (22.6 MB, MIT)",
+    "  added: left-pad 1.3.0",
+    "  in several versions: ms 2.1.3, 2.0.0",
+  ]);
+});
+
+test("details of a newer server are left out", () => {
+  const details = { kind: "of-tomorrow" } as unknown as null;
+  expect(
+    describeReports(
+      createTestReports({ reports: [createTestNumbers({ details })] }),
+    ),
+  ).toHaveLength(2);
+});
+
 test("a name never moves the cursor nor writes a line of its own", () => {
   const report = createTestStories({
     changes: [

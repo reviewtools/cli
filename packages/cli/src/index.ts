@@ -2,6 +2,7 @@
 import { CliError } from "./CliError.ts";
 import { runComment } from "./comment/runComment.ts";
 import { runCoverage } from "./coverage/runCoverage.ts";
+import { runDependencies } from "./dependencies/runDependencies.ts";
 import { runMetrics } from "./metrics/runMetrics.ts";
 import type { Command } from "./parseCommand.ts";
 import { parseCommand } from "./parseCommand.ts";
@@ -19,6 +20,10 @@ const runCommand = async (command: Command): Promise<number> => {
     }
     case "size": {
       await runSize({ ...command, ...context });
+      return 0;
+    }
+    case "dependencies": {
+      await runDependencies({ ...command, ...context });
       return 0;
     }
     case "coverage": {

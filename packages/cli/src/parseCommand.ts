@@ -3,6 +3,8 @@ import type { CommentCommand } from "./comment/parseComment.ts";
 import { commentDefinition } from "./comment/parseComment.ts";
 import type { CoverageCommand } from "./coverage/parseCoverage.ts";
 import { coverageDefinition } from "./coverage/parseCoverage.ts";
+import type { DependenciesCommand } from "./dependencies/parseDependencies.ts";
+import { dependenciesDefinition } from "./dependencies/parseDependencies.ts";
 import type { MetricsCommand } from "./metrics/parseMetrics.ts";
 import { metricsDefinition } from "./metrics/parseMetrics.ts";
 import type { SizeCommand } from "./size/parseSize.ts";
@@ -25,6 +27,7 @@ export interface HelpCommand {
 type RunnableCommand =
   | CommentCommand
   | CoverageCommand
+  | DependenciesCommand
   | InstallBrowserCommand
   | MetricsCommand
   | SizeCommand
@@ -48,6 +51,7 @@ const definitions: {
 } = {
   visual: visualDefinition,
   size: sizeDefinition,
+  dependencies: dependenciesDefinition,
   coverage: coverageDefinition,
   tests: testsDefinition,
   metrics: metricsDefinition,

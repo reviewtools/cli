@@ -1,21 +1,26 @@
 {
   "name": "@reviewtools/cli",
   "version": "0.1.0",
-  "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, coverage, test results, any metric, and comments, for people and for coding agents",
+  "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, dependencies, coverage, test results, any metric, and comments, for people and for coding agents",
   "keywords": [
+    "bundle-analysis",
     "bundle-size",
     "ci",
     "code-coverage",
     "coding-agents",
+    "dependencies",
     "junit",
     "lcov",
+    "lockfile",
     "metrics",
     "pull-request",
     "react-native-web",
     "screenshot",
+    "source-map",
     "storybook",
     "visual-regression",
-    "visual-testing"
+    "visual-testing",
+    "vulnerabilities"
   ],
   "homepage": "https://github.com/reviewtools/cli#readme",
   "bugs": "https://github.com/reviewtools/cli/issues",

@@ -1,4 +1,9 @@
-import type { Metric, MetricDetails, MetricTool } from "@reviewtools/shared";
+import type {
+  CommitInput,
+  Metric,
+  MetricDetails,
+  MetricTool,
+} from "@reviewtools/shared";
 import { createApiClient } from "../api/createApiClient.ts";
 import { limitReachedMessage } from "../api/limitReachedMessage.ts";
 import { readServer } from "../api/readServer.ts";
@@ -22,6 +27,8 @@ interface MeasuredReport {
 }
 
 export interface MetricReporter {
+  /** What the report is about, and what it may be compared with. */
+  commit: CommitInput;
   /** On the base branch, outside a pull request. */
   isMainline: boolean;
   /** Sends the report, and prints what moved. */
@@ -42,6 +49,7 @@ export const createMetricReporter = ({
   const isMainline =
     commit.pullRequest === undefined && commit.branch === baseBranch;
   return {
+    commit,
     isMainline,
     send: async ({ metrics, details }) => {
       const report = await client.createMetricReport({

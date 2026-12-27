@@ -88,6 +88,10 @@ test.each([
     ["coverage", "--project", "ui", "--min", "101", "lcov.info"],
     "--min must be a number from 0 to 100",
   ],
+  [
+    ["dependencies", "--project", "ui", "--max-packages", "1.5"],
+    "--max-packages must be a whole number, zero or more",
+  ],
   [["tests", "--project", "ui"], "Give at least one path or glob"],
   [
     ["metrics", "--project", "ui", "--name", "Routes"],
@@ -178,6 +182,7 @@ test.each(["help", "--help", "-h"])("%s shows the usage", (name) => {
 test.each([
   "visual",
   "size",
+  "dependencies",
   "coverage",
   "tests",
   "metrics",
@@ -264,6 +269,41 @@ test("coverage has limits on the lines, and on the changed ones", () => {
         lines: { min: 80, maxDecrease: 0.5 },
         changedLines: { min: 90 },
       },
+    },
+  });
+});
+
+test("dependencies asks npm for nothing by default", () => {
+  expect(parseCommand(["dependencies", "--project", "app"])).toEqual({
+    ok: true,
+    command: {
+      name: "dependencies",
+      project: "app",
+      baseBranch: "main",
+      pullRequest: undefined,
+      lockfile: undefined,
+      isAudited: false,
+      maxPackages: undefined,
+      maxDuplicates: undefined,
+    },
+  });
+  expect(
+    parseCommand([
+      "dependencies",
+      "--project",
+      "app",
+      "--lockfile",
+      "app/yarn.lock",
+      "--audit",
+      "--max-packages=900",
+      "--max-duplicates=0",
+    ]),
+  ).toMatchObject({
+    command: {
+      lockfile: "app/yarn.lock",
+      isAudited: true,
+      maxPackages: 900,
+      maxDuplicates: 0,
     },
   });
 });

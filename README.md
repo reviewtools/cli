@@ -3,6 +3,7 @@
 Reviews what a pull request changes besides its code, from your CI:
 
 - how the stories of a Storybook look, compared with those of the base branch;
+- the packages it adds, updates and removes, with their size and their license;
 - numbers: the size of a bundle, coverage, the results of tests, or anything you
   measure, compared with the base branch and followed over time;
 - comments of your own, as sections of a single comment on the pull request.
@@ -87,9 +88,10 @@ the images of each story that changed: before, after, and where the two differ.
 ```
 
 Reports of numbers have their `metrics`, each with its `base` and the limits it
-has `exceeded`, and `details`: the changed lines that no test runs, or the tests
-that failed. A `status` is `failing` (something to fix), `waiting` (someone has to
-review it), `pending` (still being compared, or nothing sent yet) or `passing`.
+has `exceeded`, and `details`: the changed lines that no test runs, the tests that
+failed, or the packages that changed. A `status` is `failing` (something to fix),
+`waiting` (someone has to review it), `pending` (still being compared, or nothing
+sent yet) or `passing`.
 
 Add `.reviewtools/` to `.gitignore`, give the agent `REVIEWTOOLS_URL` and
 `REVIEWTOOLS_TOKEN`, and paste this in `AGENTS.md` or `CLAUDE.md`:
@@ -127,6 +129,7 @@ jobs send some, run it once they are over.
 | ------------------------------------------ | -------------------------------------------------------------------------- |
 | [`visual`](#storybook-on-the-web)          | Captures every story and sends the images, to be compared                  |
 | [`size`](#size)                            | Measures files: a bundle and what it is made of, `node_modules`            |
+| [`dependencies`](#dependencies)            | Lists the packages a pull request adds, updates and removes                |
 | [`coverage`](#coverage)                    | Reads LCOV files, and finds the changed lines that no test runs            |
 | [`tests`](#tests)                          | Reads JUnit XML files, and lists the failed tests                          |
 | [`metrics`](#metrics)                      | Sends any number you measure                                               |
@@ -181,6 +184,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npx @reviewtools/cli dependencies --project website
       - run: npm run build
       - run: npx @reviewtools/cli size --project website --max-increase 10kB dist
       - run: >
@@ -256,6 +260,29 @@ of the others. `(not mapped)` is what no source map tells.
   bytes are. They add up to it. With `--compression none` they are exact.
 - Source maps are not measured with the files, and neither they nor the sources
   they hold are sent.
+
+## Dependencies
+
+```sh
+npx @reviewtools/cli dependencies --project app --audit --max-duplicates 20
+```
+
+Counts the packages of the lockfile, each version of them, and those installed in
+several versions. In a pull request, lists the ones that are added, updated and
+removed since the base, first those a `package.json` of the repository asks for.
+Run it once the packages are installed: it reads the size and the license of the
+new ones in `node_modules`, and downloads nothing.
+
+It reads `pnpm-lock.yaml` (v6 and v9), `package-lock.json` (v2 and v3),
+`yarn.lock` (classic and Berry) and `bun.lock` from the commits, not from the disk:
+the lockfile has to be committed. `--lockfile <path>` tells which one, when it is
+not in the current directory or not alone there. The limits are `--max-packages`
+and `--max-duplicates`.
+
+`--audit` counts the known vulnerabilities, and lists those of the packages that
+are added or updated. For that, **the name and the version of every package of the
+lockfile go to `registry.npmjs.org`, the names of private packages included**.
+Without this option, nothing is sent to npm.
 
 ## Coverage
 
@@ -344,10 +371,6 @@ one. Give each its own `--project`, as below, or send the numbers together with
 npx @reviewtools/cli size --project app --total --name node_modules \
   --compression none node_modules
 
-# Number of dependencies, those of dependencies included
-npx @reviewtools/cli metrics --project app/dependencies --name Dependencies \
-  --value "$(jq '.packages | length - 1' package-lock.json)" --better lower
-
 # Lint warnings, never more than on the base branch
 npx @reviewtools/cli metrics --project app/lint --name "Lint warnings" \
   --value "$(npx eslint . --format json | jq 'map(.warningCount) | add')" \
@@ -365,16 +388,21 @@ npx @reviewtools/cli metrics --project app/build --name "Build time" \
 With every report: the project, the commit, its branch, its pull request, and the
 commits before it. Then, by command:
 
-| Command    | What it sends                                                                                                                               |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `visual`   | The images, the names of the stories, the errors of those that failed                                                                       |
-| `size`     | The names and the sizes of files, or the total alone with `--total`; with `--modules`, those of the npm packages and of the folders in them |
-| `coverage` | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines                                                |
-| `tests`    | Counts, a duration, the names of failed tests and the first line of their messages                                                          |
-| `metrics`  | The metrics you give                                                                                                                        |
-| `comment`  | The comment you write, and the number of the pull request                                                                                   |
+| Command          | What it sends                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `visual`         | The images, the names of the stories, the errors of those that failed                        |
+| `size`           | The names and the sizes of files, or the total alone with `--total`                          |
+| `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                  |
+| `dependencies`   | Counts, the packages that change: names, versions, sizes, licenses, vulnerabilities          |
+| `coverage`       | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines |
+| `tests`          | Counts, a duration, the names of failed tests and the first line of their messages           |
+| `metrics`        | The metrics you give                                                                         |
+| `comment`        | The comment you write, and the number of the pull request                                    |
 
 Never the content of a measured file.
+
+All this goes to your server. Only `dependencies --audit` sends something elsewhere:
+the names and the versions of all the packages of the lockfile, to npm.
 
 `status` sends nothing. It reads the reports of the repository and their images
 with the same token: whoever holds `REVIEWTOOLS_TOKEN` can see them, so keep it as
