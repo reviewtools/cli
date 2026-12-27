@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.2.1...%40reviewtools%2Fcli%400.3.0) (2026-12-27)
+
+### Features
+
+* ask for a review of what a pull request makes worse ([#3](https://github.com/reviewtools/cli/issues/3))
+* send the coverage of each file
+
+Version bump for dependency: @reviewtools/shared
+
+
 ## [0.2.1](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.2.0...%40reviewtools%2Fcli%400.2.1) (2026-12-27)
 
 ### Performance Improvements
