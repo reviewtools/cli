@@ -1,6 +1,6 @@
 {
   "name": "@reviewtools/cli",
-  "version": "0.1.0",
+  "version": "0.1.0-pre",
   "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, dependencies, exported API, coverage, test results, any metric, and comments, for people and for coding agents",
   "keywords": [
     "api-changes",
@@ -31,7 +31,7 @@
   "author": "Christophe Hurpeau (https://christophe.hurpeau.com)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/reviewtools/cli.git",
+    "url": "https://github.com/reviewtools/cli.git",
     "directory": "packages/cli"
   },
   "bin": {
@@ -73,6 +73,6 @@
     }
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.6.0"
   }
 }

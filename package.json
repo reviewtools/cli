@@ -2,6 +2,13 @@
   "name": "reviewtools",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/reviewtools/cli.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
   "type": "module",
   "scripts": {
     "build": "tsc -b",
@@ -13,6 +20,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@pob/version": "10.1.0",
     "@types/node": "24.19.5",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
@@ -20,7 +28,7 @@
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.6.0"
   },
   "packageManager": "pnpm@12.31.0"
 }

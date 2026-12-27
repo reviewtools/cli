@@ -29,7 +29,7 @@ npm run build
 npx @reviewtools/cli size --project website dist
 ```
 
-Needs Node 24 or later.
+Needs Node 24.6 or later.
 
 ## For coding agents
 
