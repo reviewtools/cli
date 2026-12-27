@@ -1,5 +1,5 @@
 import type {
-  LineRange,
+  CoverageFiles,
   Metric,
   MetricLimits,
   MetricReportInput,
@@ -7,7 +7,9 @@ import type {
 } from "@reviewtools/shared";
 import { metricReportLimits } from "@reviewtools/shared";
 import type { ChangedLines } from "../git/parseDiff.ts";
+import { listCoveredFiles } from "./listCoveredFiles.ts";
 import type { MergedCoverage } from "./mergeLcov.ts";
+import { toRanges } from "./toRanges.ts";
 
 export interface CoverageLimits {
   lines: MetricLimits;
@@ -24,6 +26,7 @@ interface CoverageReport {
   /** None when no line is instrumented. */
   metrics: Metric[];
   details?: MetricReportInput["details"];
+  coverage: CoverageFiles;
 }
 
 interface Count {
@@ -59,19 +62,10 @@ const toMetrics = (
           value: toPercent(count),
           unit: "percent",
           better: "higher",
+          ratio: { part: count.covered, whole: count.total },
           ...(limits ? { limits } : {}),
         },
       ];
-
-export const toRanges = (lines: readonly number[]): LineRange[] => {
-  const ranges: LineRange[] = [];
-  for (const line of lines.toSorted((a, b) => a - b)) {
-    const last = ranges.at(-1);
-    if (last && line === last[1] + 1) last[1] = line;
-    else ranges.push([line, line]);
-  }
-  return ranges;
-};
 
 interface ChangedFile {
   path: string;
@@ -141,5 +135,6 @@ export const buildCoverageReport = ({
     ...(uncovered.length > 0
       ? { details: { kind: "uncovered-lines", files: uncovered } }
       : {}),
+    coverage: listCoveredFiles({ coverage, changedLines }),
   };
 };

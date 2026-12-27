@@ -49,6 +49,12 @@ export interface MetricLimits {
   maxIncrease?: number;
 }
 
+/** What a percentage is made of. */
+export interface MetricRatio {
+  part: number;
+  whole: number;
+}
+
 export interface Metric {
   /** Unique in its report: it is followed under this name from one to the next. */
   name: string;
@@ -56,6 +62,8 @@ export interface Metric {
   value: number;
   unit: MetricUnit;
   better: MetricDirection;
+  /** Of a percentage only. */
+  ratio?: MetricRatio;
   limits?: MetricLimits;
   /** Shown apart under this title, as the packages of a bundle; never the first one. */
   group?: string;
@@ -68,6 +76,25 @@ export interface UncoveredFile {
   /** From the root of the repository. */
   path: string;
   lines: LineRange[];
+}
+
+/** A file and its lines, as the tests ran them. */
+export interface CoveredFile {
+  /** From the root of the repository. Unique in its report. */
+  path: string;
+  covered: number;
+  /** Those that can be run: one at least. */
+  total: number;
+  /** Run by no test; the first ones when there are too many. */
+  uncovered: LineRange[];
+  /** By the pull request or the branch. */
+  isChanged?: true;
+}
+
+export interface CoverageFiles {
+  files: CoveredFile[];
+  /** How many more were measured, and are not listed. */
+  omitted: number;
 }
 
 export interface FailedTest {
@@ -155,6 +182,10 @@ export const metricReportLimits = {
   uncoveredFiles: 100,
   rangesPerFile: 50,
   pathLength: 500,
+  coveredFiles: 2000,
+  uncoveredRanges: 30,
+  /** Of all the covered files, in JSON: a report has to fit in a request. */
+  coveredFilesBytes: 300_000,
   failedTests: 50,
   failureLength: 500,
   /** Of each list of packages. */
@@ -178,4 +209,6 @@ export interface MetricReportInput extends CommitInput {
   details?: Exclude<MetricDetails, ApiChanges>;
   /** With the tool `api` only: the server compares them with those of the base. */
   exports?: ApiExport[];
+  /** With the tool `coverage` only. */
+  coverage?: CoverageFiles;
 }

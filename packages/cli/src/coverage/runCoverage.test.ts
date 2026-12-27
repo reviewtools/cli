@@ -65,6 +65,18 @@ test("a pull request has the coverage of its changed lines", async () => {
       kind: "uncovered-lines",
       files: [{ path: "packages/api/src/a.ts", lines: [[3, 3]] }],
     },
+    coverage: {
+      files: [
+        {
+          path: "packages/api/src/a.ts",
+          covered: 2,
+          total: 4,
+          uncovered: [[3, 4]],
+          isChanged: true,
+        },
+      ],
+      omitted: 0,
+    },
   });
 });
 

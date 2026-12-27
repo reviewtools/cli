@@ -328,7 +328,8 @@ write. Several are merged, as those of sharded tests: a line counts as covered
 when one of them runs it.
 
 In a pull request or on a branch, the coverage of the changed lines is measured
-too, and those that no test runs are listed. `--min` and `--max-decrease` are
+too, and those that no test runs are listed. The report also has the coverage of
+each file, with its uncovered lines. `--min` and `--max-decrease` are
 about all the lines, `--min-changed` about the changed ones.
 
 ## Tests
@@ -420,17 +421,17 @@ npx @reviewtools/cli metrics --project app/build --name "Build time" \
 With every report: the project, the commit, its branch, its pull request, and the
 commits before it. Then, by command:
 
-| Command          | What it sends                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| `visual`         | The images, the names of the stories, the errors of those that failed                        |
-| `size`           | The names and the sizes of files, or the total alone with `--total`                          |
-| `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                  |
-| `dependencies`   | Counts, the packages that change: names, versions, sizes, licenses, vulnerabilities          |
-| `api`            | The names and the signatures of what a library exports                                       |
-| `coverage`       | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines |
-| `tests`          | Counts, a duration, the names of failed tests and the first line of their messages           |
-| `metrics`        | The metrics you give                                                                         |
-| `comment`        | The comment you write, and the number of the pull request                                    |
+| Command          | What it sends                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `visual`         | The images, the names of the stories, the errors of those that failed                             |
+| `size`           | The names and the sizes of files, or the total alone with `--total`                               |
+| `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                       |
+| `dependencies`   | Counts, the packages that change: names, versions, sizes, licenses, vulnerabilities               |
+| `api`            | The names and the signatures of what a library exports                                            |
+| `coverage`       | Percentages and counts, the paths of the measured files, and the numbers of their uncovered lines |
+| `tests`          | Counts, a duration, the names of failed tests and the first line of their messages                |
+| `metrics`        | The metrics you give                                                                              |
+| `comment`        | The comment you write, and the number of the pull request                                         |
 
 Never the content of a measured file.
 

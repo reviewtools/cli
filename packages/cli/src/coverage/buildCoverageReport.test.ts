@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildCoverageReport, toRanges } from "./buildCoverageReport.ts";
+import { buildCoverageReport } from "./buildCoverageReport.ts";
 import type { FileCoverage } from "./parseLcov.ts";
 import { createFileCoverage } from "./parseLcov.ts";
 
@@ -8,13 +8,6 @@ const limits = { lines: { min: 80 }, changedLines: { min: 90 } };
 const cover = (hits: number[]): FileCoverage => ({
   ...createFileCoverage(),
   lines: new Map(hits.map((count, index) => [index + 1, count])),
-});
-
-test("lines that follow each other are a range", () => {
-  expect(toRanges([10, 3, 1, 2, 11])).toEqual([
-    [1, 3],
-    [10, 11],
-  ]);
 });
 
 test("is rounded down: almost everything is not everything", () => {
@@ -32,6 +25,7 @@ test("is rounded down: almost everything is not everything", () => {
       value: 99.99,
       unit: "percent",
       better: "higher",
+      ratio: { part: 99_999, whole: 100_000 },
       limits: { min: 80 },
     },
   ]);
@@ -79,6 +73,7 @@ test("only the changed lines that are instrumented count", () => {
     value: 33.33,
     unit: "percent",
     better: "higher",
+    ratio: { part: 1, whole: 3 },
     limits: { min: 90 },
   });
   expect(details).toEqual({
