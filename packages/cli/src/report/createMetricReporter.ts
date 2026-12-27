@@ -1,0 +1,63 @@
+import type { Metric, MetricDetails, MetricTool } from "@reviewtools/shared";
+import { createApiClient } from "../api/createApiClient.ts";
+import { limitReachedMessage } from "../api/limitReachedMessage.ts";
+import { readServer } from "../api/readServer.ts";
+import type { ProjectCommand } from "../command/projectOptions.ts";
+import { readCommit } from "../git/readCommit.ts";
+import { describeMetricReport } from "./describeMetricReport.ts";
+
+export interface RunContext {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+}
+
+interface CreateMetricReporterParams extends ProjectCommand, RunContext {
+  tool: MetricTool;
+}
+
+interface MeasuredReport {
+  /** One at least. */
+  metrics: Metric[];
+  details?: MetricDetails;
+}
+
+export interface MetricReporter {
+  /** On the base branch, outside a pull request. */
+  isMainline: boolean;
+  /** Sends the report, and prints what moved. */
+  send: (report: MeasuredReport) => Promise<void>;
+}
+
+/** Created before anything is measured: what can be wrong is said first. */
+export const createMetricReporter = ({
+  cwd,
+  env,
+  tool,
+  project,
+  baseBranch,
+  pullRequest,
+}: CreateMetricReporterParams): MetricReporter => {
+  const client = createApiClient(readServer(env));
+  const commit = readCommit({ cwd, env, baseBranch, pullRequest });
+  const isMainline =
+    commit.pullRequest === undefined && commit.branch === baseBranch;
+  return {
+    isMainline,
+    send: async ({ metrics, details }) => {
+      const report = await client.createMetricReport({
+        ...commit,
+        tool,
+        project,
+        isMainline,
+        metrics,
+        ...(details ? { details } : {}),
+      });
+      if (!report) {
+        console.warn(limitReachedMessage);
+        return;
+      }
+      console.log(report.url);
+      for (const line of describeMetricReport(report)) console.log(line);
+    },
+  };
+};

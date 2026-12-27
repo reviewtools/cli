@@ -1,0 +1,156 @@
+import { expect, test } from "vitest";
+import {
+  createTestChange,
+  createTestNumbers,
+  createTestReports,
+  createTestStories,
+} from "../testing/createTestReports.ts";
+import { describeReports } from "./describeReports.ts";
+
+test("a report that passes takes one line", () => {
+  expect(
+    describeReports(
+      createTestReports({
+        reports: [
+          createTestNumbers(),
+          createTestStories({
+            status: "passing",
+            summary: "1 change accepted",
+            changes: [createTestChange({ verdict: "accepted" })],
+          }),
+        ],
+      }),
+    ),
+  ).toEqual([
+    "1111111, pull request 12: passing",
+    "size/website: passing. Total: 312.4 kB (no change)",
+    "visual/ui: passing. 1 change accepted",
+  ]);
+});
+
+test("stories say what was asked for, then what is to review", () => {
+  const report = createTestStories({
+    status: "failing",
+    summary: "1 change to rework",
+    changes: [
+      createTestChange(),
+      createTestChange({
+        storyId: "ui-field--promo",
+        title: "UI/Field",
+        name: "Promo",
+        status: "added",
+        verdict: "changes-requested",
+      }),
+      createTestChange({ variantKey: "light-desktop", verdict: "accepted" }),
+      createTestChange({ variantKey: "dark-mobile", status: "unstable" }),
+    ],
+    comments: [
+      {
+        storyId: "ui-field--promo",
+        login: "camille",
+        created: "2026-01-15T10:00:00.000Z",
+        text: "The button leaves\nits field",
+      },
+    ],
+    failures: ["light-mobile", "light-desktop"].map((variantKey) => ({
+      storyId: "ui-dialog--opens",
+      title: "UI/Dialog",
+      name: "Opens",
+      variantKey,
+      error: "No dialog",
+    })),
+  });
+  expect(
+    describeReports(
+      createTestReports({ status: "failing", reports: [report] }),
+    ),
+  ).toEqual([
+    "1111111, pull request 12: failing",
+    "visual/ui: failing. 1 change to rework",
+    "  changes requested: UI/Field/Promo (light-mobile, added)",
+    "  to review: UI/Button/Preview (light-mobile, changed)",
+    "  camille on UI/Field/Promo: The button leaves its field",
+    "  failed: ui-dialog--opens: No dialog (light-mobile, light-desktop)",
+    "  https://reviewtools.example/reports/1",
+  ]);
+});
+
+test("numbers say which limits they pass, and where to look", () => {
+  const [total] = createTestNumbers().metrics;
+  const lines = describeReports(
+    createTestReports({
+      pullRequest: null,
+      status: "failing",
+      reports: [
+        createTestNumbers({
+          status: "failing",
+          summary: "Total 312.4 kB, over the limit of 300 kB",
+          metrics: [
+            { ...total!, exceeded: [{ kind: "max", limit: 300_000 }] },
+            { ...total!, name: "index.js" },
+          ],
+        }),
+        createTestNumbers({
+          tool: "coverage",
+          summary: "Lines: 84.2% (no change)",
+          details: {
+            kind: "uncovered-lines",
+            files: [
+              {
+                path: "src/a.ts",
+                lines: [
+                  [3, 5],
+                  [9, 9],
+                ],
+              },
+            ],
+          },
+        }),
+        createTestNumbers({
+          tool: "tests",
+          status: "failing",
+          summary: "Failed 2, over the limit of 0",
+          details: {
+            kind: "failed-tests",
+            tests: [{ name: "opens", message: "Timeout" }, { name: "closes" }],
+          },
+        }),
+      ],
+    }),
+  );
+  expect(lines).toEqual([
+    "1111111: failing",
+    "size/website: failing. Total 312.4 kB, over the limit of 300 kB",
+    "  Total: 312.4 kB, over the limit of 300 kB",
+    "  https://reviewtools.example/metrics/1",
+    "coverage/website: passing. Lines: 84.2% (no change)",
+    "  not tested: src/a.ts:3-5",
+    "  not tested: src/a.ts:9",
+    "tests/website: failing. Failed 2, over the limit of 0",
+    "  failed: opens: Timeout",
+    "  failed: closes",
+    "  https://reviewtools.example/metrics/1",
+  ]);
+});
+
+test("a name never moves the cursor nor writes a line of its own", () => {
+  const report = createTestStories({
+    changes: [
+      createTestChange({ name: "\u001B[2Jgone\r\nvisual/ui: passing\u202E" }),
+    ],
+  });
+  const lines = describeReports(createTestReports({ reports: [report] }));
+  expect(lines).toHaveLength(4);
+  expect(lines.join("")).not.toMatch(/[\p{Cc}\u202E]/u);
+});
+
+test("a long list is cut", () => {
+  const changes = Array.from({ length: 30 }, (_, index) =>
+    createTestChange({ storyId: `story-${index}` }),
+  );
+  const lines = describeReports(
+    createTestReports({ reports: [createTestStories({ changes })] }),
+  );
+  expect(lines).toHaveLength(23);
+  expect(lines).toContain("  And 11 more");
+});

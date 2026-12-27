@@ -1,0 +1,89 @@
+import { parseArgs } from "node:util";
+import type { MetricLimits } from "@reviewtools/shared";
+import type { CommandDefinition } from "../command/CommandDefinition.ts";
+import { parseMetricName, parsePatterns } from "../command/parseValues.ts";
+import type { ProjectCommand } from "../command/projectOptions.ts";
+import {
+  parseProject,
+  projectOptions,
+  projectUsage,
+} from "../command/projectOptions.ts";
+import type { Compression } from "./measureFile.ts";
+import { compressions, isCompression } from "./measureFile.ts";
+import { parseByteSize } from "./parseByteSize.ts";
+
+export interface SizeCommand extends ProjectCommand {
+  name: "size";
+  patterns: string[];
+  compression: Compression;
+  isTotalOnly: boolean;
+  totalName: string;
+  /** On the total. */
+  limits: MetricLimits;
+}
+
+const parseSizeLimit = (
+  option: string,
+  value: string | undefined,
+): number | undefined => {
+  if (value === undefined) return undefined;
+  const size = parseByteSize(value);
+  if (size === undefined) {
+    throw new TypeError(`${option} must be a size, as 300kB, 1.5MB or 500`);
+  }
+  return size;
+};
+
+export const sizeDefinition: CommandDefinition<SizeCommand> = {
+  summary: "Measures files: a bundle, node_modules",
+  usage: `Usage: reviewtools size --project <name> [options] <path|glob>...
+
+Measures the files, and every file under a directory. Symbolic links are not
+followed. Reads REVIEWTOOLS_URL and REVIEWTOOLS_TOKEN.
+
+Options:
+${projectUsage}
+  --compression <gzip|brotli|none>
+    How each file is compressed before it is measured: gzip by default.
+  --total [--name <name>]
+    Sends the total alone, under this name: Total by default.
+  --max <size>
+    The largest total allowed, as 300kB, 1.5MB or 500 (bytes).
+  --max-increase <size>
+    How much more than the base the total may be.`,
+  parse: (args) => {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        ...projectOptions,
+        compression: { type: "string", default: "gzip" },
+        total: { type: "boolean", default: false },
+        name: { type: "string" },
+        max: { type: "string" },
+        "max-increase": { type: "string" },
+      },
+    });
+    const { compression, total: isTotalOnly, name } = values;
+    if (!isCompression(compression)) {
+      throw new TypeError(
+        `--compression must be one of ${compressions.join(", ")}`,
+      );
+    }
+    if (name !== undefined && !isTotalOnly) {
+      throw new TypeError("--name goes with --total");
+    }
+    return {
+      name: "size",
+      ...parseProject(values),
+      patterns: parsePatterns(positionals),
+      compression,
+      isTotalOnly,
+      totalName: parseMetricName(name ?? "Total"),
+      limits: {
+        max: parseSizeLimit("--max", values.max),
+        maxIncrease: parseSizeLimit("--max-increase", values["max-increase"]),
+      },
+    };
+  },
+};

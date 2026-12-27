@@ -1,0 +1,108 @@
+import type {
+  CommitReport,
+  CommitReports,
+  MetricDetails,
+  NumbersReport,
+  StoriesReport,
+  StoryChange,
+} from "@reviewtools/shared";
+import { describeMetric } from "../report/describeMetricReport.ts";
+import { limitLines } from "../report/limitLines.ts";
+import { describeFailures } from "../visual/describeFailures.ts";
+
+/**
+ * Names and comments are written by others: on one line, and without what a
+ * terminal would obey or show in another order.
+ */
+const toLine = (text: string): string =>
+  text
+    .replaceAll(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+/gu, " ")
+    .trim();
+
+const describeDetails = (details: MetricDetails | null): string[] => {
+  if (!details) return [];
+  if (details.kind === "failed-tests") {
+    return details.tests.map(
+      ({ name, message }) =>
+        `failed: ${name}${message === undefined ? "" : `: ${message}`}`,
+    );
+  }
+  return details.files.flatMap(({ path, lines }) =>
+    lines.map(
+      ([first, last]) =>
+        `not tested: ${path}:${first === last ? first : `${first}-${last}`}`,
+    ),
+  );
+};
+
+const describeNumbers = ({ metrics, details }: NumbersReport): string[][] => [
+  metrics.filter(({ exceeded }) => exceeded.length > 0).map(describeMetric),
+  describeDetails(details),
+];
+
+const describeChange = ({
+  title,
+  name,
+  variantKey,
+  status,
+  verdict,
+}: StoryChange): string =>
+  `${verdict === "changes-requested" ? "changes requested" : "to review"}: ${title}/${name} (${variantKey}, ${status})`;
+
+/** Those a verdict is asked or given for; the accepted ones are done with. */
+const listOpenChanges = ({ status, changes }: StoriesReport): StoryChange[] =>
+  status === "passing"
+    ? []
+    : changes.filter(
+        (change) =>
+          change.status !== "unstable" && change.verdict !== "accepted",
+      );
+
+const describeStories = (report: StoriesReport): string[][] => {
+  const names = new Map(
+    report.changes.map(({ storyId, title, name }) => [
+      storyId,
+      `${title}/${name}`,
+    ]),
+  );
+  return [
+    listOpenChanges(report)
+      // What someone asked for comes first.
+      .toSorted(
+        (a, b) => Number(b.verdict !== null) - Number(a.verdict !== null),
+      )
+      .map(describeChange),
+    report.comments.map(
+      ({ storyId, login, text }) =>
+        `${login} on ${names.get(storyId) ?? storyId}: ${text}`,
+    ),
+    describeFailures(report.failures).map((failure) => `failed: ${failure}`),
+  ];
+};
+
+const describeReport = (report: CommitReport): string[] => {
+  const { tool, project, status, summary, url } = report;
+  const lists =
+    report.tool === "visual"
+      ? describeStories(report)
+      : describeNumbers(report);
+  const lines = lists.flatMap(limitLines);
+  return [
+    toLine(`${tool}/${project}: ${status}. ${summary}`),
+    ...[...lines, ...(status === "passing" ? [] : [url])].map(
+      (line) => `  ${toLine(line)}`,
+    ),
+  ];
+};
+
+/** For a person: a line per report, and under it what to fix or to review. */
+export const describeReports = ({
+  commit,
+  pullRequest,
+  status,
+  reports,
+}: CommitReports): string[] => {
+  const name = `${commit.slice(0, 7)}${pullRequest === null ? "" : `, pull request ${pullRequest}`}`;
+  if (reports.length === 0) return [`${name}: no report yet`];
+  return [`${name}: ${status}`, ...reports.flatMap(describeReport)];
+};

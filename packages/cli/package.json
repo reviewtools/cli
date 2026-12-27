@@ -1,0 +1,62 @@
+{
+  "name": "@reviewtools/cli",
+  "version": "0.1.0",
+  "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, coverage, test results, any metric, and comments, for people and for coding agents",
+  "keywords": [
+    "bundle-size",
+    "ci",
+    "code-coverage",
+    "coding-agents",
+    "junit",
+    "lcov",
+    "metrics",
+    "pull-request",
+    "react-native-web",
+    "screenshot",
+    "storybook",
+    "visual-regression",
+    "visual-testing"
+  ],
+  "homepage": "https://github.com/reviewtools/cli#readme",
+  "bugs": "https://github.com/reviewtools/cli/issues",
+  "license": "MIT",
+  "author": "Christophe Hurpeau (https://christophe.hurpeau.com)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reviewtools/cli.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "reviewtools": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/testing",
+    "!dist/**/*.d.ts",
+    "!dist/*.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "bin": {
+      "reviewtools": "./dist/index.js"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "tsc -b"
+  },
+  "dependencies": {
+    "@reviewtools/shared": "workspace:*",
+    "playwright": "1.66.1"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
