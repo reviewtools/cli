@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fshared%400.3.0...%40reviewtools%2Fshared%400.4.0) (2026-12-27)
+
+### Features
+
+* list the duplicated packages and the vulnerabilities of a lockfile ([#2](https://github.com/reviewtools/cli/issues/2))
+
 ## [0.3.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fshared%400.2.0...%40reviewtools%2Fshared%400.3.0) (2026-12-27)
 
 ### Features
