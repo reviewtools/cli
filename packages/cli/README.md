@@ -21,5 +21,6 @@ images, and what a reviewer asked for:
 npx @reviewtools/cli status --wait --json --images .reviewtools
 ```
 
-See [the documentation](https://github.com/reviewtools/cli#readme) for the
+See [the website](https://reviewtools.chapplications.com) for the features, and
+[the README of the repository](https://github.com/reviewtools/cli#readme) for the
 commands, GitHub Actions and what is sent.

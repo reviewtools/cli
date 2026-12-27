@@ -1,29 +1,44 @@
 # reviewtools
 
-Reviews what a pull request changes besides its code, from your CI:
+**[Website](https://reviewtools.chapplications.com)** | [Documentation](https://reviewtools.chapplications.com/docs) | [npm](https://www.npmjs.com/package/@reviewtools/cli)
 
-- how the stories of a Storybook look, compared with those of the base branch;
-- the packages it adds, updates and removes, with their size and their license;
-- what a library exports: what is added, removed, or declared in another way;
-- numbers: the size of a bundle, coverage, the results of tests, or anything you
-  measure, compared with the base branch and followed over time;
-- comments of your own, as sections of a single comment on the pull request.
+reviewtools shows what a pull request changes besides its code: how the components
+look, what the bundle weighs, which packages come in, which changed lines no test
+runs.
 
-People review it on a page, and [coding agents](#for-coding-agents) read it with
-one command: what fails and why, the stories that changed with their images, and
-what a reviewer asked for.
+1. Your CI measures each commit with the CLI of this repository.
+2. The hosted service, [reviewtools.chapplications.com](https://reviewtools.chapplications.com),
+   compares the results with those of the base branch.
+3. The pull request on GitHub gets a status per report and a single comment that sums
+   them up. Each report has a page, where people accept a change or ask to rework it.
 
-Builds, browsers and measures run on your side, and only results are sent: see
+## Features
+
+| Feature                                                                  | What it shows on a pull request                                                                           |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| [Visual review](https://reviewtools.chapplications.com/visual-review)    | The stories of a Storybook that look different, before and after                                          |
+| [Bundle size](https://reviewtools.chapplications.com/bundle-size)        | What each file weighs, and the npm packages and folders a bundle is made of                               |
+| [Coverage](https://reviewtools.chapplications.com/coverage)              | The coverage, and the changed lines that no test runs                                                     |
+| [Tests](https://reviewtools.chapplications.com/tests-and-metrics)        | The tests that failed, with their message                                                                 |
+| [Dependencies](https://reviewtools.chapplications.com/dependencies)      | The packages it adds, updates and removes, with their size and their license                              |
+| [Public API](https://reviewtools.chapplications.com/public-api)          | The exports of a library that are added, removed, or declared in another way                              |
+| [Any metric](https://reviewtools.chapplications.com/tests-and-metrics)   | Any number you measure, as lint warnings or a build time, with limits and its trend over time             |
+| [Your own comments](https://reviewtools.chapplications.com/docs#comment) | Sections of your own in the comment, as the address of a preview                                          |
+| [Coding agents](https://reviewtools.chapplications.com/agents)           | What fails and why, the images of the stories that changed, and what a reviewer asked for, in one command |
+
+Use only the ones your project needs: each is a command of its own. Builds, browsers
+and measures run on your side, and only results are sent, never your source files: see
 [what is sent](#what-is-sent).
 
 ## Start
 
-Install the GitHub App on the repository. GitHub Actions then needs no token: see
+Sign in on [the website](https://reviewtools.chapplications.com) with GitHub, and install the
+GitHub App on the repository. GitHub Actions then needs no token: see
 [the workflow](#github-actions). Anywhere else, the url of the server and the
 token of the repository, from its setup page, come from the environment:
 
 ```sh
-export REVIEWTOOLS_URL=https://…
+export REVIEWTOOLS_URL=https://reviewtools.chapplications.com
 export REVIEWTOOLS_TOKEN=…
 npm run build
 npx @reviewtools/cli size --project website dist
@@ -165,7 +180,7 @@ permissions:
   id-token: write
 
 env:
-  REVIEWTOOLS_URL: ${{ vars.REVIEWTOOLS_URL }}
+  REVIEWTOOLS_URL: https://reviewtools.chapplications.com
 
 jobs:
   visual:
@@ -212,8 +227,8 @@ The run on `main` gives pull requests their reference. In a monorepo, run a
 command once per package, each with its own `--project`.
 
 With `id-token: write`, GitHub gives the job a token that says which repository it
-runs for, and that expires within minutes. The CLI asks for one meant for your
-server alone. The GitHub App has to be installed on the repository: the first report
+runs for, and that expires within minutes. The CLI asks for one meant for
+reviewtools alone. The GitHub App has to be installed on the repository: the first report
 adds it.
 
 GitHub gives neither this permission nor a secret to the pull requests of forks:
@@ -435,7 +450,7 @@ commits before it. Then, by command:
 
 Never the content of a measured file.
 
-All this goes to your server. Only `dependencies --audit` sends something elsewhere:
+All this goes to the server of `REVIEWTOOLS_URL`. Only `dependencies --audit` sends something elsewhere:
 the names and the versions of all the packages of the lockfile, to npm.
 
 `status` sends nothing. It reads the reports of the repository and their images
@@ -443,7 +458,7 @@ with the same token: whoever holds `REVIEWTOOLS_TOKEN` can see them, so keep it 
 you keep the code.
 
 In GitHub Actions without this token, the CLI also asks GitHub for the identity of
-the job, and sends it to your server.
+the job, and sends it to that server.
 
 ## Storybook on the web
 
