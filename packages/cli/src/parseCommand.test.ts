@@ -212,6 +212,7 @@ test("size measures with gzip by default", () => {
       compression: "gzip",
       isTotalOnly: false,
       totalName: "Total",
+      hasModules: false,
       limits: { max: 300_000 },
     },
   });
@@ -238,6 +239,12 @@ test("the total alone may have a name", () => {
       patterns: ["node_modules"],
     },
   });
+});
+
+test("size looks into a bundle when asked to", () => {
+  expect(
+    parseCommand(["size", "--project", "ui", "--modules", "dist"]),
+  ).toMatchObject({ command: { hasModules: true } });
 });
 
 test("coverage has limits on the lines, and on the changed ones", () => {

@@ -126,7 +126,7 @@ jobs send some, run it once they are over.
 | Command                                    | What it does                                                               |
 | ------------------------------------------ | -------------------------------------------------------------------------- |
 | [`visual`](#storybook-on-the-web)          | Captures every story and sends the images, to be compared                  |
-| [`size`](#size)                            | Measures files: a bundle, `node_modules`                                   |
+| [`size`](#size)                            | Measures files: a bundle and what it is made of, `node_modules`            |
 | [`coverage`](#coverage)                    | Reads LCOV files, and finds the changed lines that no test runs            |
 | [`tests`](#tests)                          | Reads JUnit XML files, and lists the failed tests                          |
 | [`metrics`](#metrics)                      | Sends any number you measure                                               |
@@ -214,8 +214,9 @@ installs packages. In GitHub Actions too, a `REVIEWTOOLS_TOKEN` is used first.
 
 ## Without a CI
 
-The commands run on any machine with `REVIEWTOOLS_URL` and `REVIEWTOOLS_TOKEN`, from
-a clone whose changes are committed. Tell them the pull request, whose last commit must be the one checked out:
+The commands run on any machine with `REVIEWTOOLS_URL` and `REVIEWTOOLS_TOKEN`,
+from a clone whose changes are committed. Tell them the pull request, whose last
+commit must be the one checked out:
 
 ```sh
 npx @reviewtools/cli size --project website --pull-request 12 dist
@@ -235,6 +236,26 @@ decimal units: 1 kB is 1000 bytes. Symbolic links are not followed.
 
 The hash of a bundler is left out of a name: `index-BxK3_9aZ.js` is followed as
 `index-[hash].js`. Files that share a name are then added up.
+
+To see what a bundle is made of, have it built with source maps and add
+`--modules`:
+
+```sh
+npx @reviewtools/cli size --project website --modules dist
+```
+
+The size of each npm package, as `react-dom`, and of each folder of your sources,
+as `src/components/`, comes with that of the files: the 100 largest, and the sum
+of the others. `(not mapped)` is what no source map tells.
+
+- The maps are read beside the `.js`, `.mjs` and `.cjs` files, as `<file>.map`, or
+  where a file says its own is, inline included. To keep them out of production,
+  build them with `build.sourcemap: "hidden"` in Vite or
+  `devtool: "hidden-source-map"` in webpack.
+- Compressed sizes are estimates: that of the file, shared out as its uncompressed
+  bytes are. They add up to it. With `--compression none` they are exact.
+- Source maps are not measured with the files, and neither they nor the sources
+  they hold are sent.
 
 ## Coverage
 
@@ -344,14 +365,14 @@ npx @reviewtools/cli metrics --project app/build --name "Build time" \
 With every report: the project, the commit, its branch, its pull request, and the
 commits before it. Then, by command:
 
-| Command    | What it sends                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| `visual`   | The images, the names of the stories, the errors of those that failed                        |
-| `size`     | The names and the sizes of files, or the total alone with `--total`                          |
-| `coverage` | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines |
-| `tests`    | Counts, a duration, the names of failed tests and the first line of their messages           |
-| `metrics`  | The metrics you give                                                                         |
-| `comment`  | The comment you write, and the number of the pull request                                    |
+| Command    | What it sends                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `visual`   | The images, the names of the stories, the errors of those that failed                                                                       |
+| `size`     | The names and the sizes of files, or the total alone with `--total`; with `--modules`, those of the npm packages and of the folders in them |
+| `coverage` | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines                                                |
+| `tests`    | Counts, a duration, the names of failed tests and the first line of their messages                                                          |
+| `metrics`  | The metrics you give                                                                                                                        |
+| `comment`  | The comment you write, and the number of the pull request                                                                                   |
 
 Never the content of a measured file.
 

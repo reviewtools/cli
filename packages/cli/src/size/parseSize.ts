@@ -19,6 +19,8 @@ export interface SizeCommand extends ProjectCommand {
   compression: Compression;
   isTotalOnly: boolean;
   totalName: string;
+  /** Whether what is in the bundle is measured too, from its source maps. */
+  hasModules: boolean;
   /** On the total. */
   limits: MetricLimits;
 }
@@ -48,6 +50,11 @@ ${projectUsage}
     How each file is compressed before it is measured: gzip by default.
   --total [--name <name>]
     Sends the total alone, under this name: Total by default.
+  --modules
+    Adds the size of each npm package and of each folder of your sources in the
+    JavaScript files, read from their source maps: <file>.map, or the one the
+    file names. Compressed, they are estimates: the size of a file, shared out as
+    its uncompressed bytes are. Source maps are neither sent nor measured.
   --max <size>
     The largest total allowed, as 300kB, 1.5MB or 500 (bytes).
   --max-increase <size>
@@ -63,6 +70,7 @@ ${environmentUsage}`,
         compression: { type: "string", default: "gzip" },
         total: { type: "boolean", default: false },
         name: { type: "string" },
+        modules: { type: "boolean", default: false },
         max: { type: "string" },
         "max-increase": { type: "string" },
       },
@@ -82,6 +90,7 @@ ${environmentUsage}`,
       patterns: parsePatterns(positionals),
       compression,
       isTotalOnly,
+      hasModules: values.modules,
       totalName: parseMetricName(name ?? "Total"),
       limits: {
         max: parseSizeLimit("--max", values.max),

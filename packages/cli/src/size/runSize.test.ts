@@ -18,6 +18,7 @@ const command: SizeCommand = {
   compression: "none",
   isTotalOnly: false,
   totalName: "Total",
+  hasModules: false,
   limits: { max: 3000 },
 };
 
@@ -124,4 +125,33 @@ test("a limit that is reached fails nothing", async () => {
   expect(vi.mocked(console.warn).mock.calls).toEqual([
     ["Not sent: the limit is reached."],
   ]);
+});
+
+test("the modules of a bundle come after its files, without its maps", async () => {
+  repository.write(
+    "dist/index-3fa9c1d2.js.map",
+    JSON.stringify({
+      version: 3,
+      sources: ["../src/index.ts", "../node_modules/react/index.js"],
+      sourcesContent: ["const secret = 1;", ""],
+      mappings: "AAAA,gBCAA",
+    }),
+  );
+  api = await startFakeApi();
+  await runSize({
+    ...command,
+    hasModules: true,
+    cwd: repository.cwd,
+    env: api.env,
+  });
+  const module = { unit: "bytes", better: "lower", group: "Modules" };
+  expect(api.requests[0]?.body).toMatchObject({
+    metrics: [
+      { name: "Total", value: 4000 },
+      { name: "dist/index-[hash].js", value: 4000 },
+      { name: "react", value: 3984, ...module },
+      { name: "src/", value: 16, ...module },
+    ],
+  });
+  expect(JSON.stringify(api.requests)).not.toContain("secret =");
 });

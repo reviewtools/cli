@@ -45,6 +45,8 @@ export interface Metric {
   unit: MetricUnit;
   better: MetricDirection;
   limits?: MetricLimits;
+  /** Shown apart under this title, as the packages of a bundle; never the first one. */
+  group?: string;
 }
 
 /** First and last line, both included. */
@@ -70,6 +72,7 @@ export type MetricDetails =
 export const metricReportLimits = {
   metrics: 200,
   nameLength: 200,
+  groupLength: 50,
   uncoveredFiles: 100,
   rangesPerFile: 50,
   pathLength: 500,
