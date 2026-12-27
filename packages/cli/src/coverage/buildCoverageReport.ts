@@ -1,8 +1,8 @@
 import type {
   LineRange,
   Metric,
-  MetricDetails,
   MetricLimits,
+  MetricReportInput,
   UncoveredFile,
 } from "@reviewtools/shared";
 import { metricReportLimits } from "@reviewtools/shared";
@@ -23,7 +23,7 @@ interface BuildCoverageReportParams {
 interface CoverageReport {
   /** None when no line is instrumented. */
   metrics: Metric[];
-  details?: MetricDetails;
+  details?: MetricReportInput["details"];
 }
 
 interface Count {

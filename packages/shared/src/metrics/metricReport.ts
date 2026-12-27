@@ -2,6 +2,7 @@ import type { CommitInput } from "../report.ts";
 
 /** What measured a report; `metrics` is anything a project measures itself. */
 export type MetricTool =
+  | "api"
   | "coverage"
   | "dependencies"
   | "metrics"
@@ -9,6 +10,7 @@ export type MetricTool =
   | "tests";
 
 export const metricTools: readonly MetricTool[] = [
+  "api",
   "coverage",
   "dependencies",
   "metrics",
@@ -114,8 +116,25 @@ export interface DependencyChanges {
   omitted: number;
 }
 
+export interface ApiExport {
+  /** Unique in its report. */
+  name: string;
+  /** Its declaration, on one line or several. */
+  signature: string;
+}
+
+/** What a pull request does to what a library exports. */
+export interface ApiChanges {
+  kind: "api-changes";
+  added: ApiExport[];
+  removed: ApiExport[];
+  changed: { name: string; before: string; after: string }[];
+}
+
 /** What to look at besides the numbers. */
 export type MetricDetails =
+  /** Only in what the server answers. */
+  | ApiChanges
   | DependencyChanges
   | { kind: "failed-tests"; tests: FailedTest[] }
   /** Changed by the pull request, and run by no test. */
@@ -134,6 +153,8 @@ export const metricReportLimits = {
   packages: 100,
   versionLength: 100,
   licenseLength: 100,
+  exports: 1000,
+  signatureLength: 1000,
 } as const;
 
 export interface MetricReportInput extends CommitInput {
@@ -144,5 +165,7 @@ export interface MetricReportInput extends CommitInput {
   isMainline: boolean;
   /** One at least. The first one sums the report up. */
   metrics: Metric[];
-  details?: MetricDetails;
+  details?: Exclude<MetricDetails, ApiChanges>;
+  /** With the tool `api` only: the server compares them with those of the base. */
+  exports?: ApiExport[];
 }

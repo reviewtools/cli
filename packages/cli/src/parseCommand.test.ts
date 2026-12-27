@@ -92,6 +92,11 @@ test.each([
     ["dependencies", "--project", "ui", "--max-packages", "1.5"],
     "--max-packages must be a whole number, zero or more",
   ],
+  [["api", "--project", "ui"], "Give at least one path or glob"],
+  [
+    ["api", "--project", "ui", "src/index.ts"],
+    "src/index.ts is not a declaration file: give those of the build, as dist/index.d.ts",
+  ],
   [["tests", "--project", "ui"], "Give at least one path or glob"],
   [
     ["metrics", "--project", "ui", "--name", "Routes"],
@@ -183,6 +188,7 @@ test.each([
   "visual",
   "size",
   "dependencies",
+  "api",
   "coverage",
   "tests",
   "metrics",

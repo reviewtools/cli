@@ -1,4 +1,6 @@
 import type { CommandDefinition } from "./command/CommandDefinition.ts";
+import type { ApiCommand } from "./declarations/parseApi.ts";
+import { apiDefinition } from "./declarations/parseApi.ts";
 import type { CommentCommand } from "./comment/parseComment.ts";
 import { commentDefinition } from "./comment/parseComment.ts";
 import type { CoverageCommand } from "./coverage/parseCoverage.ts";
@@ -25,6 +27,7 @@ export interface HelpCommand {
 }
 
 type RunnableCommand =
+  | ApiCommand
   | CommentCommand
   | CoverageCommand
   | DependenciesCommand
@@ -52,6 +55,7 @@ const definitions: {
   visual: visualDefinition,
   size: sizeDefinition,
   dependencies: dependenciesDefinition,
+  api: apiDefinition,
   coverage: coverageDefinition,
   tests: testsDefinition,
   metrics: metricsDefinition,

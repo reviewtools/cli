@@ -1,8 +1,10 @@
 {
   "name": "@reviewtools/cli",
   "version": "0.1.0",
-  "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, dependencies, coverage, test results, any metric, and comments, for people and for coding agents",
+  "description": "Reviews a pull request from your CI: visual changes of a Storybook, bundle size, dependencies, exported API, coverage, test results, any metric, and comments, for people and for coding agents",
   "keywords": [
+    "api-changes",
+    "breaking-changes",
     "bundle-analysis",
     "bundle-size",
     "ci",
@@ -18,6 +20,7 @@
     "screenshot",
     "source-map",
     "storybook",
+    "typescript",
     "visual-regression",
     "visual-testing",
     "vulnerabilities"
@@ -60,6 +63,14 @@
   },
   "devDependencies": {
     "typescript": "7.1.2"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=24.0.0"

@@ -1,7 +1,7 @@
 import type {
   FailedTest,
   Metric,
-  MetricDetails,
+  MetricReportInput,
   MetricUnit,
 } from "@reviewtools/shared";
 import { metricReportLimits } from "@reviewtools/shared";
@@ -9,7 +9,7 @@ import type { TestCase } from "./parseJunit.ts";
 
 interface TestReport {
   metrics: Metric[];
-  details?: MetricDetails;
+  details?: MetricReportInput["details"];
 }
 
 const cut = (text: string, maxLength: number): string =>

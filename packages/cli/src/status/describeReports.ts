@@ -62,6 +62,12 @@ const describeDetails = (details: MetricDetails | null): string[] => {
         ),
       );
     }
+    case "api-changes": {
+      return [
+        ...details.removed.map(({ name }) => `removed: ${name}`),
+        ...details.changed.map(({ name }) => `changed: ${name}`),
+      ];
+    }
     case "dependencies": {
       return describeDependencies(details);
     }

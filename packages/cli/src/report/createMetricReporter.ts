@@ -1,7 +1,6 @@
 import type {
   CommitInput,
-  Metric,
-  MetricDetails,
+  MetricReportInput,
   MetricTool,
 } from "@reviewtools/shared";
 import { createApiClient } from "../api/createApiClient.ts";
@@ -20,11 +19,10 @@ interface CreateMetricReporterParams extends ProjectCommand, RunContext {
   tool: MetricTool;
 }
 
-interface MeasuredReport {
-  /** One at least. */
-  metrics: Metric[];
-  details?: MetricDetails;
-}
+type MeasuredReport = Pick<
+  MetricReportInput,
+  "details" | "exports" | "metrics"
+>;
 
 export interface MetricReporter {
   /** What the report is about, and what it may be compared with. */
@@ -51,7 +49,7 @@ export const createMetricReporter = ({
   return {
     commit,
     isMainline,
-    send: async ({ metrics, details }) => {
+    send: async ({ metrics, details, exports }) => {
       const report = await client.createMetricReport({
         ...commit,
         tool,
@@ -59,6 +57,7 @@ export const createMetricReporter = ({
         isMainline,
         metrics,
         ...(details ? { details } : {}),
+        ...(exports ? { exports } : {}),
       });
       if (!report) {
         console.warn(limitReachedMessage);

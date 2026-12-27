@@ -179,6 +179,37 @@ test("dependencies say what was asked for, and what is wrong", () => {
   ]);
 });
 
+test("an api says what may break who uses it", () => {
+  const lines = describeReports(
+    createTestReports({
+      reports: [
+        createTestNumbers({
+          tool: "api",
+          status: "waiting",
+          summary: "1 removed, 1 changed, 1 added",
+          details: {
+            kind: "api-changes",
+            added: [{ name: "open", signature: "function open(): void" }],
+            removed: [{ name: "close", signature: "function close(): void" }],
+            changed: [
+              {
+                name: "createServer",
+                before: "function createServer(): void",
+                after: "function createServer(port: number): void",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  );
+  expect(lines.slice(2)).toEqual([
+    "  removed: close",
+    "  changed: createServer",
+    "  https://reviewtools.example/metrics/1",
+  ]);
+});
+
 test("says what gets worse little by little", () => {
   const drift = { since: "2026-11-20T08:00:00.000Z", value: 280_000 };
   expect(

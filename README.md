@@ -4,6 +4,7 @@ Reviews what a pull request changes besides its code, from your CI:
 
 - how the stories of a Storybook look, compared with those of the base branch;
 - the packages it adds, updates and removes, with their size and their license;
+- what a library exports: what is added, removed, or declared in another way;
 - numbers: the size of a bundle, coverage, the results of tests, or anything you
   measure, compared with the base branch and followed over time;
 - comments of your own, as sections of a single comment on the pull request.
@@ -89,10 +90,11 @@ the images of each story that changed: before, after, and where the two differ.
 
 Reports of numbers have their `metrics`, each with its `base` and the limits it
 has `exceeded`, and `details`: the changed lines that no test runs, the tests that
-failed, or the packages that changed. `drift` tells what the first metric was a
-while ago, when it got worse little by little since. A `status` is `failing`
-(something to fix), `waiting` (someone has to review it), `pending` (still being
-compared, or nothing sent yet) or `passing`.
+failed, the packages that changed, or the exports of a library that did, before
+and after. `drift` tells what the first metric was a while ago, when it got worse
+little by little since. A `status` is `failing` (something to fix), `waiting`
+(someone has to review it), `pending` (still being compared, or nothing sent yet)
+or `passing`.
 
 Add `.reviewtools/` to `.gitignore`, give the agent `REVIEWTOOLS_URL` and
 `REVIEWTOOLS_TOKEN`, and paste this in `AGENTS.md` or `CLAUDE.md`:
@@ -131,6 +133,7 @@ jobs send some, run it once they are over.
 | [`visual`](#storybook-on-the-web)          | Captures every story and sends the images, to be compared                  |
 | [`size`](#size)                            | Measures files: a bundle and what it is made of, `node_modules`            |
 | [`dependencies`](#dependencies)            | Lists the packages a pull request adds, updates and removes                |
+| [`api`](#exports-of-a-library)             | Tells what a pull request changes in what a library exports                |
 | [`coverage`](#coverage)                    | Reads LCOV files, and finds the changed lines that no test runs            |
 | [`tests`](#tests)                          | Reads JUnit XML files, and lists the failed tests                          |
 | [`metrics`](#metrics)                      | Sends any number you measure                                               |
@@ -285,6 +288,27 @@ are added or updated. For that, **the name and the version of every package of t
 lockfile go to `registry.npmjs.org`, the names of private packages included**.
 Without this option, nothing is sent to npm.
 
+## Exports of a library
+
+```sh
+npm run build
+npx @reviewtools/cli api --project library dist/index.d.ts
+```
+
+Reads the declaration files of a library, and sends the name and the signature of
+each export, values and types, to be compared with those of the base: a removed
+export, or a parameter that is now required, shows before it is published.
+
+Give the entries of the package, after its build. What they export from its other
+files is followed; with several entries, a name starts with that of its file, as
+`server.d.ts#createServer`. Comments, formatting and private members do not count.
+
+- Another package is not opened: what is exported from it stays a name.
+- A type that is used and not exported stays a name too: export it to follow it.
+- 1000 exports at most. A long signature is cut, and still followed whole.
+
+It uses the TypeScript of your project, 5, 6, or 7.1 and later, only to parse.
+
 ## Coverage
 
 ```sh
@@ -395,6 +419,7 @@ commits before it. Then, by command:
 | `size`           | The names and the sizes of files, or the total alone with `--total`                          |
 | `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                  |
 | `dependencies`   | Counts, the packages that change: names, versions, sizes, licenses, vulnerabilities          |
+| `api`            | The names and the signatures of what a library exports                                       |
 | `coverage`       | Percentages, the paths of files with uncovered changed lines, and the numbers of these lines |
 | `tests`          | Counts, a duration, the names of failed tests and the first line of their messages           |
 | `metrics`        | The metrics you give                                                                         |
