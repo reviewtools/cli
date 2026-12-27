@@ -24,6 +24,14 @@ export const projectUsage = `  --project <name>
     That of the GitHub Actions run by default. Elsewhere, the last commit of the
     current branch must be pushed to it.`;
 
+/** Of the commands whose numbers can be too much worse than the base. */
+export const reviewOptions = {
+  "no-review": { type: "boolean", default: false },
+} as const;
+
+export const reviewUsage = `  --no-review
+    Asks no one to accept what got worse in a pull request: it only informs.`;
+
 interface ProjectValues {
   project?: string;
   "base-branch": string;

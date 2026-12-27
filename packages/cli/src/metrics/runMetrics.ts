@@ -11,6 +11,7 @@ export const runMetrics = async ({
   baseBranch,
   pullRequest,
   source,
+  skipsReview,
 }: MetricsCommand & RunContext): Promise<void> => {
   const reporter = createMetricReporter({
     cwd,
@@ -24,5 +25,5 @@ export const runMetrics = async ({
     source.kind === "metric"
       ? [source.metric]
       : readMetrics(await readTextFile(cwd, source.path));
-  await reporter.send({ metrics });
+  await reporter.send({ metrics, skipsReview });
 };

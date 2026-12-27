@@ -13,6 +13,7 @@ const command: CoverageCommand = {
   pullRequest: undefined,
   patterns: ["packages/api/coverage/*/lcov.info"],
   limits: { lines: {}, changedLines: {} },
+  skipsReview: false,
 };
 
 let repository: TestRepository;

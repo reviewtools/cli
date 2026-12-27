@@ -1,3 +1,4 @@
+import type { StoryVerdict } from "@reviewtools/shared";
 import { expect, test } from "vitest";
 import {
   createTestChange,
@@ -131,6 +132,27 @@ test("numbers say which limits they pass, and where to look", () => {
     "  failed: closes",
     "  https://reviewtools.example/metrics/1",
   ]);
+});
+
+test("numbers say what waits for a verdict, or was refused", () => {
+  const describe = (verdict: StoryVerdict | null): string[] =>
+    describeReports(
+      createTestReports({
+        reports: [
+          createTestNumbers({
+            review: {
+              changes: [{ name: "Total", unit: "bytes", change: 12_400 }],
+              verdict,
+            },
+          }),
+        ],
+      }),
+    ).slice(2);
+  expect(describe(null)).toEqual(["  to review: Total (+12.4 kB)"]);
+  expect(describe("changes-requested")).toEqual([
+    "  changes requested: Total (+12.4 kB)",
+  ]);
+  expect(describe("accepted")).toEqual([]);
 });
 
 test("dependencies say what was asked for, and what is wrong", () => {

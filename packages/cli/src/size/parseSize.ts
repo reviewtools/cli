@@ -8,6 +8,8 @@ import {
   parseProject,
   projectOptions,
   projectUsage,
+  reviewOptions,
+  reviewUsage,
 } from "../command/projectOptions.ts";
 import type { Compression } from "./measureFile.ts";
 import { compressions, isCompression } from "./measureFile.ts";
@@ -23,6 +25,7 @@ export interface SizeCommand extends ProjectCommand {
   hasModules: boolean;
   /** On the total. */
   limits: MetricLimits;
+  skipsReview: boolean;
 }
 
 const parseSizeLimit = (
@@ -58,7 +61,9 @@ ${projectUsage}
   --max <size>
     The largest total allowed, as 300kB, 1.5MB or 500 (bytes).
   --max-increase <size>
-    How much more than the base the total may be.
+    How much more than the base the total may be, before someone has to accept
+    it in the pull request.
+${reviewUsage}
 
 ${environmentUsage}`,
   parse: (args) => {
@@ -67,6 +72,7 @@ ${environmentUsage}`,
       allowPositionals: true,
       options: {
         ...projectOptions,
+        ...reviewOptions,
         compression: { type: "string", default: "gzip" },
         total: { type: "boolean", default: false },
         name: { type: "string" },
@@ -96,6 +102,7 @@ ${environmentUsage}`,
         max: parseSizeLimit("--max", values.max),
         maxIncrease: parseSizeLimit("--max-increase", values["max-increase"]),
       },
+      skipsReview: values["no-review"],
     };
   },
 };

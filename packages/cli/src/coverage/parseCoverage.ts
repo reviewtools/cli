@@ -7,6 +7,8 @@ import {
   parseProject,
   projectOptions,
   projectUsage,
+  reviewOptions,
+  reviewUsage,
 } from "../command/projectOptions.ts";
 import type { CoverageLimits } from "./buildCoverageReport.ts";
 
@@ -14,6 +16,7 @@ export interface CoverageCommand extends ProjectCommand {
   name: "coverage";
   patterns: string[];
   limits: CoverageLimits;
+  skipsReview: boolean;
 }
 
 export const coverageDefinition: CommandDefinition<CoverageCommand> = {
@@ -28,9 +31,11 @@ ${projectUsage}
   --min <percent>
     The least coverage of the lines allowed.
   --max-decrease <points>
-    How much less than the base the coverage of the lines may be.
+    How much less than the base the coverage of the lines may be, before someone
+    has to accept it in the pull request.
   --min-changed <percent>
     The least coverage of the changed lines allowed.
+${reviewUsage}
 
 ${environmentUsage}`,
   parse: (args) => {
@@ -39,6 +44,7 @@ ${environmentUsage}`,
       allowPositionals: true,
       options: {
         ...projectOptions,
+        ...reviewOptions,
         min: { type: "string" },
         "max-decrease": { type: "string" },
         "min-changed": { type: "string" },
@@ -57,6 +63,7 @@ ${environmentUsage}`,
           min: parsePercent("--min-changed", values["min-changed"]),
         },
       },
+      skipsReview: values["no-review"],
     };
   },
 };

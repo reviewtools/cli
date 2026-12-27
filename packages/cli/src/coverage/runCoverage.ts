@@ -20,6 +20,7 @@ export const runCoverage = async ({
   pullRequest,
   patterns,
   limits,
+  skipsReview,
 }: CoverageCommand & RunContext): Promise<void> => {
   const reporter = createMetricReporter({
     cwd,
@@ -55,5 +56,5 @@ export const runCoverage = async ({
       `Not found in this repository: ${example} (${coverage.unknownFiles.size} in all). Their changed lines are not measured.`,
     );
   }
-  await reporter.send(report);
+  await reporter.send({ ...report, skipsReview });
 };

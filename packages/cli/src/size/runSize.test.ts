@@ -20,6 +20,7 @@ const command: SizeCommand = {
   totalName: "Total",
   hasModules: false,
   limits: { max: 3000 },
+  skipsReview: false,
 };
 
 let repository: TestRepository;
@@ -79,6 +80,17 @@ test("sends the size of the files, and prints what moved", async () => {
     ["https://reviewtools.example/metrics/report"],
     ["Total: 4 kB (+1.2 kB), over the limit of 3 kB"],
   ]);
+});
+
+test("tells the server when no one has to accept a change", async () => {
+  api = await startFakeApi();
+  await runSize({
+    ...command,
+    skipsReview: true,
+    cwd: repository.cwd,
+    env: api.env,
+  });
+  expect(api.requests[0]?.body).toMatchObject({ skipsReview: true });
 });
 
 test.each([

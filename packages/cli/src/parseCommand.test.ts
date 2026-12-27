@@ -128,6 +128,18 @@ test.each([
   expect(parseCommand(args)).toMatchObject({ ok: false, error });
 });
 
+test.each([
+  ["size", "dist"],
+  ["coverage", "lcov.info"],
+  ["metrics", "--name", "Routes", "--value", "1"],
+])("%s asks for a review, unless told not to", (name, ...rest) => {
+  const args = [name, "--project", "ui", ...rest];
+  expect(parseCommand(args)).toMatchObject({ command: { skipsReview: false } });
+  expect(parseCommand([...args, "--no-review"])).toMatchObject({
+    command: { skipsReview: true },
+  });
+});
+
 test("reads a built storybook, and how its stories turn dark", () => {
   expect(
     parseCommand([
@@ -226,6 +238,7 @@ test("size measures with gzip by default", () => {
       name: "size",
       project: "ui",
       baseBranch: "main",
+      skipsReview: false,
       patterns: ["a", "b"],
       compression: "gzip",
       isTotalOnly: false,
@@ -340,6 +353,7 @@ test("a metric is a neutral count by default", () => {
       name: "metrics",
       project: "app",
       baseBranch: "main",
+      skipsReview: false,
       source: {
         kind: "metric",
         metric: {

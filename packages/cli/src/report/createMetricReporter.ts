@@ -21,7 +21,7 @@ interface CreateMetricReporterParams extends ProjectCommand, RunContext {
 
 type MeasuredReport = Pick<
   MetricReportInput,
-  "details" | "exports" | "metrics"
+  "details" | "exports" | "metrics" | "skipsReview"
 >;
 
 export interface MetricReporter {
@@ -49,13 +49,14 @@ export const createMetricReporter = ({
   return {
     commit,
     isMainline,
-    send: async ({ metrics, details, exports }) => {
+    send: async ({ metrics, details, exports, skipsReview }) => {
       const report = await client.createMetricReport({
         ...commit,
         tool,
         project,
         isMainline,
         metrics,
+        ...(skipsReview ? { skipsReview } : {}),
         ...(details ? { details } : {}),
         ...(exports ? { exports } : {}),
       });

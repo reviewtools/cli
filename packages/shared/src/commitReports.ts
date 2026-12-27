@@ -1,5 +1,9 @@
 import type { MetricComparison } from "./metrics/comparedMetrics.ts";
-import type { MetricDetails, MetricTool } from "./metrics/metricReport.ts";
+import type {
+  MetricDetails,
+  MetricTool,
+  MetricUnit,
+} from "./metrics/metricReport.ts";
 import type { StoryFailure } from "./report.ts";
 
 /**
@@ -53,6 +57,22 @@ export interface StoriesReport extends BaseCommitReport {
   comments: ReviewerComment[];
 }
 
+/** A metric that got worse by more than a pull request may without a review. */
+export interface MetricChangeToReview {
+  /** Of the metric. */
+  name: string;
+  unit: MetricUnit;
+  /** Against the base, below zero for a decrease. */
+  change: number;
+}
+
+export interface NumbersReview {
+  /** Never empty. */
+  changes: MetricChangeToReview[];
+  /** Of all of them; null until someone decides. */
+  verdict: StoryVerdict | null;
+}
+
 export interface NumbersReport extends BaseCommitReport, MetricComparison {
   tool: MetricTool;
   /** Null when there is nothing to look at besides the numbers. */
@@ -62,6 +82,8 @@ export interface NumbersReport extends BaseCommitReport, MetricComparison {
    * little by little, over about a month.
    */
   drift: { since: string; value: number } | null;
+  /** Null when no one has to accept anything. */
+  review: NumbersReview | null;
 }
 
 export type CommitReport = NumbersReport | StoriesReport;
