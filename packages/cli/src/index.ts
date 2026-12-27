@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { CliError } from "./CliError.ts";
 import { runComment } from "./comment/runComment.ts";
 import { runCoverage } from "./coverage/runCoverage.ts";
@@ -17,6 +18,13 @@ const runCommand = async (command: Command): Promise<number> => {
   switch (command.name) {
     case "help": {
       console.log(command.usage);
+      return 0;
+    }
+    case "version": {
+      const { version } = JSON.parse(
+        readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+      ) as { version: string };
+      console.log(version);
       return 0;
     }
     case "size": {

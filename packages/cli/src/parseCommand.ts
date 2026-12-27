@@ -26,6 +26,10 @@ export interface HelpCommand {
   usage: string;
 }
 
+export interface VersionCommand {
+  name: "version";
+}
+
 type RunnableCommand =
   | ApiCommand
   | CommentCommand
@@ -38,7 +42,7 @@ type RunnableCommand =
   | TestsCommand
   | VisualCommand;
 
-export type Command = HelpCommand | RunnableCommand;
+export type Command = HelpCommand | RunnableCommand | VersionCommand;
 
 export type ParsedCommand =
   | { ok: false; error: string; usage: string }
@@ -78,7 +82,8 @@ ${Object.entries(definitions)
   .map(([name, { summary }]) => `  ${name.padEnd(nameWidth)}  ${summary}`)
   .join("\n")}
 
-"reviewtools <command> --help" gives the options of a command.`;
+"reviewtools <command> --help" gives the options of a command, and
+"reviewtools --version" the version of the CLI.`;
 
 const isHelp = (arg: string | undefined): boolean =>
   arg === "--help" || arg === "-h";
@@ -86,6 +91,9 @@ const isHelp = (arg: string | undefined): boolean =>
 export const parseCommand = ([name = "", ...args]: string[]): ParsedCommand => {
   if (name === "help" || isHelp(name)) {
     return { ok: true, command: { name: "help", usage } };
+  }
+  if (name === "--version" || name === "-v") {
+    return { ok: true, command: { name: "version" } };
   }
   if (!isCommandName(name)) {
     return { ok: false, error: "Unknown command", usage };

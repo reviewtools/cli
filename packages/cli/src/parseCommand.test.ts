@@ -177,6 +177,13 @@ test("installs the browser, and what Linux lacks when asked to", () => {
   });
 });
 
+test.each(["--version", "-v"])("%s asks for the version", (name) => {
+  expect(parseCommand([name])).toEqual({
+    ok: true,
+    command: { name: "version" },
+  });
+});
+
 test.each(["help", "--help", "-h"])("%s shows the usage", (name) => {
   expect(parseCommand([name])).toEqual({
     ok: true,
