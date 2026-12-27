@@ -179,6 +179,15 @@ test("dependencies say what was asked for, and what is wrong", () => {
   ]);
 });
 
+test("says what gets worse little by little", () => {
+  const drift = { since: "2026-11-20T08:00:00.000Z", value: 280_000 };
+  expect(
+    describeReports(
+      createTestReports({ reports: [createTestNumbers({ drift })] }),
+    ),
+  ).toContain("  slowly worse: Total was 280 kB on 2026-11-20");
+});
+
 test("details of a newer server are left out", () => {
   const details = { kind: "of-tomorrow" } as unknown as null;
   expect(

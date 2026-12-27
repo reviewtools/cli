@@ -72,9 +72,22 @@ const describeDetails = (details: MetricDetails | null): string[] => {
   }
 };
 
-const describeNumbers = ({ metrics, details }: NumbersReport): string[][] => [
-  metrics.filter(({ exceeded }) => exceeded.length > 0).map(describeMetric),
-  describeDetails(details),
+/** No pull request did it alone: each change was too small to be seen. */
+const describeDrift = ({ metrics, drift }: NumbersReport): string[] => {
+  const [headline] = metrics;
+  if (!drift || !headline) return [];
+  const value = formatMetricValue(drift.value, headline.unit);
+  return [
+    `slowly worse: ${headline.name} was ${value} on ${drift.since.slice(0, 10)}`,
+  ];
+};
+
+const describeNumbers = (report: NumbersReport): string[][] => [
+  report.metrics
+    .filter(({ exceeded }) => exceeded.length > 0)
+    .map(describeMetric),
+  describeDrift(report),
+  describeDetails(report.details),
 ];
 
 const describeChange = ({

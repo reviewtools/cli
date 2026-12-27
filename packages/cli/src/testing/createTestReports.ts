@@ -55,6 +55,7 @@ export const createTestNumbers = (
   ],
   removed: [],
   details: null,
+  drift: null,
   ...overrides,
 });
 

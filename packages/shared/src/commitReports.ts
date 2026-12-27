@@ -57,6 +57,11 @@ export interface NumbersReport extends BaseCommitReport, MetricComparison {
   tool: MetricTool;
   /** Null when there is nothing to look at besides the numbers. */
   details: MetricDetails | null;
+  /**
+   * The first metric as it was, in ISO 8601 `since`. Null unless it got worse
+   * little by little, over about a month.
+   */
+  drift: { since: string; value: number } | null;
 }
 
 export type CommitReport = NumbersReport | StoriesReport;

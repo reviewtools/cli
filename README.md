@@ -89,9 +89,10 @@ the images of each story that changed: before, after, and where the two differ.
 
 Reports of numbers have their `metrics`, each with its `base` and the limits it
 has `exceeded`, and `details`: the changed lines that no test runs, the tests that
-failed, or the packages that changed. A `status` is `failing` (something to fix),
-`waiting` (someone has to review it), `pending` (still being compared, or nothing
-sent yet) or `passing`.
+failed, or the packages that changed. `drift` tells what the first metric was a
+while ago, when it got worse little by little since. A `status` is `failing`
+(something to fix), `waiting` (someone has to review it), `pending` (still being
+compared, or nothing sent yet) or `passing`.
 
 Add `.reviewtools/` to `.gitignore`, give the agent `REVIEWTOOLS_URL` and
 `REVIEWTOOLS_TOKEN`, and paste this in `AGENTS.md` or `CLAUDE.md`:
