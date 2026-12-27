@@ -11,7 +11,9 @@ export interface ComparedMetric extends Metric {
   exceeded: ExceededLimit[];
 }
 
-export type RemovedMetric = Pick<Metric, "name" | "unit"> & { base: number };
+export type RemovedMetric = Pick<Metric, "group" | "name" | "unit"> & {
+  base: number;
+};
 
 export interface MetricComparison {
   /** In the order they were measured. */
