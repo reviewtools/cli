@@ -9,6 +9,8 @@ import {
   parseProject,
   projectOptions,
   projectUsage,
+  reviewOptions,
+  reviewUsage,
 } from "../command/projectOptions.ts";
 
 export type MetricSource =
@@ -18,6 +20,7 @@ export type MetricSource =
 export interface MetricsCommand extends ProjectCommand {
   name: "metrics";
   source: MetricSource;
+  skipsReview: boolean;
 }
 
 const metricOptions = {
@@ -97,7 +100,9 @@ ${projectUsage}
   --min <number>, --max <number>
     The least and the most allowed.
   --max-increase <number>, --max-decrease <number>
-    How far from the base it may be.
+    How far from the base it may be, before someone has to accept it in the pull
+    request.
+${reviewUsage}
   --file <metrics.json>
     An array of metrics: [{"name": "Routes", "value": 12, "unit": "count",
     "better": "neutral", "limits": {"max": 20}}]. The limits are min, max,
@@ -109,6 +114,7 @@ ${environmentUsage}`,
       args,
       options: {
         ...projectOptions,
+        ...reviewOptions,
         ...metricOptions,
         file: { type: "string" },
       },
@@ -118,6 +124,7 @@ ${environmentUsage}`,
       project,
       "base-branch": baseBranch,
       "pull-request": pullRequest,
+      "no-review": skipsReview,
       ...metric
     } = values;
     return {
@@ -128,6 +135,7 @@ ${environmentUsage}`,
         "pull-request": pullRequest,
       }),
       source: parseSource(file, metric),
+      skipsReview,
     };
   },
 };

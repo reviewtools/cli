@@ -36,11 +36,15 @@ export const metricDirections: readonly MetricDirection[] = [
   "neutral",
 ];
 
-/** In the unit of the metric. One passed fails the report. */
+/** In the unit of the metric. */
 export interface MetricLimits {
+  /** One of these two passed fails the report. */
   min?: number;
   max?: number;
-  /** Against the base; nothing to pass without one. */
+  /**
+   * Against the base; nothing to pass without one. Past it, a pull request waits
+   * for someone to accept the change.
+   */
   maxDecrease?: number;
   maxIncrease?: number;
 }
@@ -169,6 +173,8 @@ export interface MetricReportInput extends CommitInput {
   isMainline: boolean;
   /** One at least. The first one sums the report up. */
   metrics: Metric[];
+  /** No one has to accept what got worse: it only informs. */
+  skipsReview?: boolean;
   details?: Exclude<MetricDetails, ApiChanges>;
   /** With the tool `api` only: the server compares them with those of the base. */
   exports?: ApiExport[];

@@ -23,6 +23,7 @@ const run = (source: MetricSource): Promise<void> =>
     baseBranch: "main",
     pullRequest: undefined,
     source,
+    skipsReview: false,
     cwd: repository.cwd,
     env: api.env,
   });

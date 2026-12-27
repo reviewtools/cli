@@ -7,7 +7,7 @@ import type {
   StoriesReport,
   StoryChange,
 } from "@reviewtools/shared";
-import { formatMetricValue } from "@reviewtools/shared";
+import { formatMetricChange, formatMetricValue } from "@reviewtools/shared";
 import { describeMetric } from "../report/describeMetricReport.ts";
 import { limitLines } from "../report/limitLines.ts";
 import { describeFailures } from "../visual/describeFailures.ts";
@@ -89,10 +89,22 @@ const describeDrift = ({ metrics, drift }: NumbersReport): string[] => {
   ];
 };
 
+/** Those a verdict is asked or given for; what is accepted is done with. */
+const describeReview = ({ review }: NumbersReport): string[] => {
+  // Undefined from a server older than this version of the CLI.
+  if (!review || review.verdict === "accepted") return [];
+  const state = review.verdict === null ? "to review" : "changes requested";
+  return review.changes.map(
+    ({ name, unit, change }) =>
+      `${state}: ${name} (${formatMetricChange(change, unit)})`,
+  );
+};
+
 const describeNumbers = (report: NumbersReport): string[][] => [
   report.metrics
     .filter(({ exceeded }) => exceeded.length > 0)
     .map(describeMetric),
+  describeReview(report),
   describeDrift(report),
   describeDetails(report.details),
 ];

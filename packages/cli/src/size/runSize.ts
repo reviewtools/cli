@@ -27,6 +27,7 @@ export const runSize = async ({
   isTotalOnly,
   hasModules,
   limits,
+  skipsReview,
 }: RunContext & SizeCommand): Promise<void> => {
   const reporter = createMetricReporter({
     cwd,
@@ -56,5 +57,8 @@ export const runSize = async ({
     limits,
     maxMetrics: metricReportLimits.metrics - modules.length,
   });
-  await reporter.send({ metrics: addModuleMetrics(metrics, modules) });
+  await reporter.send({
+    metrics: addModuleMetrics(metrics, modules),
+    skipsReview,
+  });
 };
