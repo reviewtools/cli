@@ -136,7 +136,7 @@ const createSweep = (from: number, to: number, animation: string): string => {
     `@keyframes after{0%,8%{${start.clip}}92%,to{${end.clip}}}`,
     `@keyframes handle{0%,8%{${start.move}}92%,to{${end.move}}}`,
     // Still, it shows both sides.
-    `@media(prefers-reduced-motion:reduce){.after{${at(0.6).clip}}.handle{${at(0.6).move}}}`,
+    `@media(prefers-reduced-motion:reduce){.after,.handle{animation:none}.after{${at(0.6).clip}}.handle{${at(0.6).move}}}`,
   ].join("");
 };
 
@@ -226,12 +226,18 @@ const edges = [
   `<mask id="fade"><rect width="${width}" height="${height}" fill="url(#edges)"/></mask>`,
 ].join("");
 
+/** A page shows them to who asks for less motion: a browser tells no image so. */
+const stillStyle =
+  "*{animation-play-state:paused!important;animation-delay:-3.2s!important}";
+
 mkdirSync(outputDirectory, { recursive: true });
 for (const [name, { style, render }] of Object.entries(scenes)) {
   for (const theme of ["light", "dark"] as const) {
-    writeFileSync(
-      new URL(`${name}-${theme}.svg`, outputDirectory),
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${style}</style>${edges}<g mask="url(#fade)">${render(theme)}</g></svg>\n`,
-    );
+    for (const suffix of ["", "-still"]) {
+      writeFileSync(
+        new URL(`${name}-${theme}${suffix}.svg`, outputDirectory),
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${style}${suffix === "" ? "" : stillStyle}</style>${edges}<g mask="url(#fade)">${render(theme)}</g></svg>\n`,
+      );
+    }
   }
 }
