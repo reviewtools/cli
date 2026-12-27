@@ -99,6 +99,6 @@ export const createIdentityCredentials = ({
       // Another call may have replaced it already.
       if (current?.token === refusedToken) current = undefined;
     },
-    refusedMessage: `${serverUrl} does not know this repository: add it there first, then run the job again`,
+    refusedMessage: `${serverUrl} does not know this repository: install its GitHub App on it, then run the job again`,
   };
 };

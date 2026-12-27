@@ -24,6 +24,7 @@ const createClient = (overrides: Partial<ApiClient>): ApiClient => ({
     }),
   createMetricReport: () => Promise.resolve(undefined),
   sendComment: () => Promise.resolve(true),
+  checkAccess: () => Promise.reject(new Error("Not asked for")),
   getCommitReports: () => Promise.reject(new Error("Not asked for")),
   getImage: () => Promise.resolve(undefined),
   ...overrides,

@@ -5,7 +5,7 @@ import {
   storybookCaptureParam,
 } from "@reviewtools/shared";
 import type { StorybookDriver } from "./storybookDriver.ts";
-import { loadTimeoutMs } from "./storybookDriver.ts";
+import { loadTimeoutMs, readOutcomeKey } from "./storybookDriver.ts";
 
 type BridgeGlobal = Record<string, StorybookCaptureBridge | undefined>;
 
@@ -26,6 +26,14 @@ export const createReactNativeDriver = (url: string): StorybookDriver => ({
       storybookCaptureBridgeKey,
       { timeout: loadTimeoutMs },
     );
+    await page.evaluate((key) => {
+      Object.assign(globalThis, {
+        [key]: (storyId: string) =>
+          document.querySelector(`[data-testid="${CSS.escape(storyId)}"]`)
+            ? { status: "shown" }
+            : undefined,
+      });
+    }, readOutcomeKey);
   },
 
   listStories: async (page) => {
@@ -61,11 +69,6 @@ export const createReactNativeDriver = (url: string): StorybookDriver => ({
       },
       [storybookCaptureBridgeKey, storyId] as const,
     ),
-
-  getStoryOutcome: async (page, storyId) =>
-    (await page.getByTestId(storyId).count()) > 0
-      ? { status: "shown" }
-      : undefined,
 
   close: () => Promise.resolve(),
 });

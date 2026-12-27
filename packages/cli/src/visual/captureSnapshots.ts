@@ -12,7 +12,7 @@ import { CliError } from "../CliError.ts";
 import type { BrowserHolder } from "./createBrowserHolder.ts";
 import type { OpenedStorybook } from "./openStorybook.ts";
 import { openStorybook } from "./openStorybook.ts";
-import type { PlannedPage } from "./planPages.ts";
+import type { PlannedPage, PlannedStory } from "./planPages.ts";
 import { planPages } from "./planPages.ts";
 import { createReactNativeDriver } from "./reactNativeDriver.ts";
 import type { StoryOutcome, StorybookDriver } from "./storybookDriver.ts";
@@ -63,15 +63,15 @@ const describeError = (outcome: StoryOutcome): string | undefined => {
 const capturePage = async ({
   browsers,
   driver,
-  page: { variant, stories },
+  page: { mode, stories },
 }: CapturePageParams): Promise<CapturedStorybook> => {
   const open = async (): Promise<OpenedStorybook> =>
-    openStorybook({ browser: await browsers.getBrowser(), driver, variant });
+    openStorybook({ browser: await browsers.getBrowser(), driver, mode });
   let storybook = await open();
 
   /** The page of a story can crash: the ones before it are not lost for it. */
   const withNewPageOnFailure = async <Result>(
-    story: CapturableStory,
+    { story, viewport }: PlannedStory,
     run: (opened: OpenedStorybook) => Promise<Result>,
   ): Promise<Result> => {
     try {
@@ -79,7 +79,7 @@ const capturePage = async ({
     } catch (error) {
       const [reason = ""] = (error as Error).message.split("\n");
       console.warn(
-        `${story.id} (${getVariantKey(variant)}) shown again in a new page: ${reason}`,
+        `${story.id} (${getVariantKey({ mode, viewport })}) shown again in a new page: ${reason}`,
       );
       // Nothing is left to close after a crash.
       await storybook.close().catch(() => {});
@@ -88,31 +88,50 @@ const capturePage = async ({
     }
   };
 
+  /**
+   * The first story of its kind in a page can fail where the next ones pass, for
+   * what it finds not loaded yet: one that fails twice is broken.
+   */
+  const withNewTryOnFailure = async <Result>(
+    planned: PlannedStory,
+    run: (opened: OpenedStorybook) => Promise<Result>,
+    getOutcome: (result: Result) => StoryOutcome,
+  ): Promise<Result> => {
+    const result = await withNewPageOnFailure(planned, run);
+    return getOutcome(result).status === "shown"
+      ? result
+      : withNewPageOnFailure(planned, run);
+  };
+
   try {
     const snapshots: CapturedSnapshot[] = [];
     const failures: StoryFailure[] = [];
-    for (const story of stories) {
+    for (const planned of stories) {
+      const { story, viewport } = planned;
       const described = {
         storyId: story.id,
         title: story.title,
         name: story.name,
         variantKey: getVariantKey({
-          mode: variant.mode,
-          viewport: story.viewport ?? variant.viewport,
+          mode,
+          viewport: story.viewport ?? viewport,
         }),
       };
       if (story.treatment === "check") {
         const error = describeError(
-          await withNewPageOnFailure(story, (opened) =>
-            opened.playStory(story),
+          await withNewTryOnFailure(
+            planned,
+            (opened) => opened.playStory(planned),
+            (outcome) => outcome,
           ),
         );
         if (error !== undefined) failures.push({ ...described, error });
         continue;
       }
-      const { image, isUnstable, outcome } = await withNewPageOnFailure(
-        story,
-        (opened) => opened.captureStory(story),
+      const { image, isUnstable, outcome } = await withNewTryOnFailure(
+        planned,
+        (opened) => opened.captureStory(planned),
+        (captured) => captured.outcome,
       );
       const error = describeError(outcome);
       snapshots.push({
@@ -146,7 +165,7 @@ const listStories = async ({
   const storybook = await openStorybook({
     browser: await browsers.getBrowser(),
     driver,
-    variant: { mode, viewport: "mobile" },
+    mode,
   });
   await storybook.close();
   return storybook.stories;

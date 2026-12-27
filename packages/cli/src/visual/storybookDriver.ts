@@ -9,12 +9,19 @@ export type StoryOutcome =
   | { status: "failed"; message: string }
   | { status: "shown" };
 
+/** Asked again and again in the page, while its clock moves. */
+export const readOutcomeKey = "__REVIEWTOOLS_READ_OUTCOME__";
+
 /** What differs from one kind of Storybook to another. */
 export interface StorybookDriver {
   /** The page that shows the stories, and nothing else. */
   getUrl: (mode: ColorMode) => string;
   reducedMotion: "no-preference" | "reduce";
-  /** Resolves once stories can be listed and shown. */
+  /**
+   * Resolves once stories can be listed and shown, with a function of the page
+   * under `readOutcomeKey`: from the id of a story to its `StoryOutcome`,
+   * undefined until it is on screen.
+   */
   waitUntilReady: (page: Page) => Promise<void>;
   listStories: (page: Page) => Promise<CapturableStory[]>;
   /**
@@ -23,13 +30,5 @@ export interface StorybookDriver {
    */
   hideStory: (page: Page, nextStoryId: string) => Promise<void>;
   showStory: (page: Page, storyId: string) => Promise<void>;
-  /**
-   * Undefined until it is on screen: asked again and again while the clock of
-   * the page moves.
-   */
-  getStoryOutcome: (
-    page: Page,
-    storyId: string,
-  ) => Promise<StoryOutcome | undefined>;
   close: () => Promise<void>;
 }

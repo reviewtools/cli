@@ -1,10 +1,17 @@
 import { setTimeout } from "node:timers/promises";
-import type { CapturableStory, Variant } from "@reviewtools/shared";
+import type { CapturableStory, ColorMode } from "@reviewtools/shared";
 import { getViewportSize } from "@reviewtools/shared";
 import type { Browser, Frame, Page } from "playwright";
 import { captureUntilStable } from "./captureUntilStable.ts";
 import type { StableCapture } from "./captureUntilStable.ts";
 import { fitViewport } from "./fitViewport.ts";
+import {
+  drawFrame,
+  installPageClock,
+  settle,
+  waitForStory,
+} from "./pageClock.ts";
+import type { PlannedStory } from "./planPages.ts";
 import type { StoryOutcome, StorybookDriver } from "./storybookDriver.ts";
 import { loadTimeoutMs } from "./storybookDriver.ts";
 
@@ -24,13 +31,7 @@ const frameMs = 16;
  * moves (a progress, a delayed text) is always caught at the same point.
  */
 const settleMs = 2000;
-/**
- * The clock moves in steps, the browser drawing in between: a layout observer
- * only runs when it draws, and what it renders can wait for a timer.
- */
 const settleStepMs = 500;
-/** The browser's own `requestAnimationFrame`, which the page's clock replaces. */
-const drawFrameKey = "__REVIEWTOOLS_DRAW_FRAME__";
 const stabilityWaitMs = 80;
 const framePollMs = 20;
 const maxAttempts = 15;
@@ -42,15 +43,15 @@ export interface CapturedStory extends StableCapture {
 export interface OpenedStorybook {
   stories: CapturableStory[];
   /** Shows a story and plays it, without an image of it. */
-  playStory: (story: CapturableStory) => Promise<StoryOutcome>;
-  captureStory: (story: CapturableStory) => Promise<CapturedStory>;
+  playStory: (planned: PlannedStory) => Promise<StoryOutcome>;
+  captureStory: (planned: PlannedStory) => Promise<CapturedStory>;
   close: () => Promise<void>;
 }
 
 interface OpenStorybookParams {
   browser: Browser;
   driver: StorybookDriver;
-  variant: Variant;
+  mode: ColorMode;
 }
 
 /**
@@ -122,23 +123,6 @@ const loadFonts = (page: Page): Promise<void> =>
     );
   });
 
-/** Observers run after the callbacks of a frame: the second one follows them. */
-const drawFrame = async (page: Page): Promise<void> => {
-  await page.evaluate(async (key) => {
-    const requestFrame = (
-      globalThis as unknown as Record<string, typeof requestAnimationFrame>
-    )[key];
-    if (!requestFrame) throw new Error("No frame to wait for");
-    await new Promise<void>((resolve) => {
-      requestFrame(() => {
-        requestFrame(() => {
-          resolve();
-        });
-      });
-    });
-  }, drawFrameKey);
-};
-
 /**
  * What was drawn during an animation stays as it was, a pixel off or with
  * another antialiasing, depending on the frames the browser had time for. A
@@ -157,74 +141,22 @@ const redraw = async (page: Page): Promise<void> => {
   }
 };
 
-/**
- * CSS animations follow the browser's time, not the page's clock: they are held
- * and moved with it, so that a `play` function waiting for the end of one sees
- * it at the same point on any machine.
- */
-const advanceAnimations = (page: Page, elapsedMs: number): Promise<void> =>
-  page.evaluate((elapsed) => {
-    for (const animation of document.getAnimations()) {
-      if (animation.playState === "running") animation.pause();
-      if (animation.playState !== "paused") continue;
-      const { playbackRate } = animation;
-      const endTime = Number(animation.effect?.getComputedTiming().endTime);
-      const time = Number(animation.currentTime ?? 0) + elapsed * playbackRate;
-      if (playbackRate > 0 ? time >= endTime : time <= 0) animation.finish();
-      else animation.currentTime = time;
-    }
-  }, elapsedMs);
-
-const settle = async (page: Page): Promise<void> => {
-  for (let elapsed = 0; elapsed < settleMs; elapsed += settleStepMs) {
-    await advanceAnimations(page, settleStepMs);
-    await drawFrame(page);
-    await page.clock.runFor(settleStepMs);
-  }
-};
-
-interface WaitForStoryParams {
-  driver: StorybookDriver;
-  page: Page;
-  storyId: string;
-}
+const settleStory = (page: Page): Promise<void> =>
+  settle(page, settleMs, settleStepMs);
 
 /**
- * Storybook renders on timers, which wait for the paused clock. It moves by a
- * millisecond at a time: a `play` function chains timers of no delay, and what
- * the page renders between two of them must not be skipped.
- */
-const waitForStory = async ({
-  driver,
-  page,
-  storyId,
-}: WaitForStoryParams): Promise<StoryOutcome> => {
-  for (let elapsed = 0; elapsed < storyTimeoutMs; elapsed++) {
-    const outcome = await driver.getStoryOutcome(page, storyId);
-    if (outcome) return outcome;
-    if (elapsed % frameMs === 0) {
-      await advanceAnimations(page, frameMs);
-      await drawFrame(page);
-    }
-    await page.clock.runFor(1);
-  }
-  throw new Error(`Story ${storyId} did not render`);
-};
-
-/**
- * One page per variant, in a context of its own: stories follow each other in
+ * One page of a color mode, in a context of its own: stories follow each other in
  * the page, which is about forty times faster than loading it for each.
  */
 export const openStorybook = async ({
   browser,
   driver,
-  variant,
+  mode,
 }: OpenStorybookParams): Promise<OpenedStorybook> => {
-  const url = driver.getUrl(variant.mode);
-  const viewport = getViewportSize(variant);
+  const url = driver.getUrl(mode);
   const context = await browser.newContext({
-    viewport,
-    colorScheme: variant.mode,
+    viewport: getViewportSize({ mode, viewport: "mobile" }),
+    colorScheme: mode,
     reducedMotion: driver.reducedMotion,
     locale: "en-US",
     timezoneId: "UTC",
@@ -234,12 +166,7 @@ export const openStorybook = async ({
   // draw their indicator over a story.
   await page.routeWebSocket(/.*/, () => {});
   await blankForeignFrames(page, url);
-  // Before the clock, which replaces it.
-  await page.addInitScript((key) => {
-    Object.assign(globalThis, {
-      [key]: globalThis.requestAnimationFrame.bind(globalThis),
-    });
-  }, drawFrameKey);
+  await installPageClock(page);
   await page.clock.install({ time: frozenTime });
 
   await page.goto(url, { timeout: loadTimeoutMs });
@@ -250,17 +177,24 @@ export const openStorybook = async ({
   const stories = await driver.listStories(page);
 
   const showStory = async ({
-    id: storyId,
-    viewport: ownViewport,
-  }: CapturableStory): Promise<StoryOutcome> => {
+    story: { id: storyId, viewport: ownViewport },
+    viewport,
+  }: PlannedStory): Promise<StoryOutcome> => {
     // The stories before it moved the clock forward.
     await page.clock.setSystemTime(frozenTime);
     // The one before it may have needed a taller window.
-    await page.setViewportSize(ownViewport ?? viewport);
+    await page.setViewportSize(
+      ownViewport ?? getViewportSize({ mode, viewport }),
+    );
     await driver.hideStory(page, storyId);
-    await settle(page);
+    await settleStory(page);
     await driver.showStory(page, storyId);
-    return waitForStory({ driver, page, storyId });
+    return waitForStory({
+      page,
+      storyId,
+      timeoutMs: storyTimeoutMs,
+      frameMs,
+    });
   };
 
   return {
@@ -268,10 +202,10 @@ export const openStorybook = async ({
 
     playStory: showStory,
 
-    captureStory: async (story) => {
-      const outcome = await showStory(story);
-      await settle(page);
-      await fitViewport({ page, settle: () => settle(page) });
+    captureStory: async (planned) => {
+      const outcome = await showStory(planned);
+      await settleStory(page);
+      await fitViewport({ page, settle: () => settleStory(page) });
       await redraw(page);
       const capture = await captureUntilStable({
         capture: async () => {

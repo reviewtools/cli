@@ -65,6 +65,19 @@ test("a refusal is not sent again", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
+test("says before the captures who has no access, and who is over a limit", async () => {
+  answer(
+    new Response("{}", { status: 401 }),
+    new Response("{}", { status: 402 }),
+    new Response("{}"),
+  );
+  await expect(client.checkAccess("abc")).rejects.toThrow(
+    "REVIEWTOOLS_TOKEN is not the token of a repository",
+  );
+  expect(await client.checkAccess("abc")).toBe(false);
+  expect(await client.checkAccess("abc")).toBe(true);
+});
+
 test("a report over the limit is not an error", async () => {
   answer(new Response("{}", { status: 402 }));
   expect(

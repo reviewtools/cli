@@ -43,6 +43,10 @@ export const runVisual = async ({
   // What can be wrong is said before the captures.
   const client = createApiClient(readServer(env));
   const commit = readCommit({ cwd, env, baseBranch, pullRequest });
+  if (!(await client.checkAccess(commit.commit))) {
+    console.warn(limitReachedMessage);
+    return;
+  }
 
   const { snapshots, failures } = await captureAll(source, modes);
   console.log(`Captured ${snapshots.length} snapshots`);

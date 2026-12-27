@@ -17,8 +17,8 @@ const story = (
 
 const describePlan = (params: Parameters<typeof planPages>[0]): string[] =>
   planPages(params).map(
-    ({ variant: { mode, viewport }, stories }) =>
-      `${mode}-${viewport}: ${stories.map(({ id }) => id).join(" ")}`,
+    ({ mode, stories }) =>
+      `${mode}: ${stories.map(({ story: { id }, viewport }) => `${id}-${viewport}`).join(" ")}`,
   );
 
 test("light alone opens no dark page", () => {
@@ -29,10 +29,10 @@ test("light alone opens no dark page", () => {
       maxPages: 4,
     }),
   ).toEqual([
-    "light-mobile: one three",
-    "light-mobile: two",
-    "light-desktop: one three",
-    "light-desktop: two",
+    "light: one-mobile two-desktop",
+    "light: two-mobile three-desktop",
+    "light: three-mobile",
+    "light: one-desktop",
   ]);
 });
 
@@ -44,10 +44,10 @@ test("a story asks for its own modes, whatever the project", () => {
       maxPages: 4,
     }),
   ).toEqual([
-    "light-mobile: one theme",
-    "light-desktop: one theme",
-    "dark-mobile: theme",
-    "dark-desktop: theme",
+    "light: one-mobile theme-desktop",
+    "light: theme-mobile",
+    "light: one-desktop",
+    "dark: theme-mobile theme-desktop",
   ]);
 });
 
@@ -58,7 +58,7 @@ test("a story with its own size is captured once per mode", () => {
       modes: ["light", "dark"],
       maxPages: 8,
     }),
-  ).toEqual(["light-mobile: phone", "dark-mobile: phone"]);
+  ).toEqual(["light: phone-mobile", "dark: phone-mobile"]);
 });
 
 test("a test is played once, and a story left out never", () => {
@@ -73,10 +73,33 @@ test("a test is played once, and a story left out never", () => {
       maxPages: 4,
     }),
   ).toEqual([
-    "light-mobile: one",
-    "light-desktop: one test",
-    "dark-mobile: one",
-    "dark-desktop: one",
+    "light: one-mobile test-desktop",
+    "light: one-desktop",
+    "dark: one-mobile",
+    "dark: one-desktop",
+  ]);
+});
+
+test("the mode that plays the tests has more pages", () => {
+  const plan = planPages({
+    stories: [
+      ...Array.from({ length: 10 }, (_, index) => story(`story-${index}`)),
+      ...Array.from({ length: 40 }, (_, index) =>
+        story(`test-${index}`, { treatment: "check" }),
+      ),
+    ],
+    modes: ["light", "dark"],
+    maxPages: 8,
+  });
+  expect(plan.map(({ mode, stories }) => [mode, stories.length])).toEqual([
+    ["light", 10],
+    ["light", 10],
+    ["light", 10],
+    ["light", 10],
+    ["light", 10],
+    ["light", 10],
+    ["dark", 10],
+    ["dark", 10],
   ]);
 });
 

@@ -4,7 +4,7 @@ import { describeCapturableStory } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
 import { serveDirectory } from "./serveDirectory.ts";
 import type { StoryOutcome, StorybookDriver } from "./storybookDriver.ts";
-import { loadTimeoutMs } from "./storybookDriver.ts";
+import { loadTimeoutMs, readOutcomeKey } from "./storybookDriver.ts";
 
 /** Where the page keeps how the rendering of each story ended. */
 const outcomesKey = "__REVIEWTOOLS_OUTCOMES__" as const;
@@ -96,31 +96,37 @@ export const createWebDriver = async ({
         undefined,
         { timeout: loadTimeoutMs },
       );
-      await page.evaluate(async (key: typeof outcomesKey) => {
-        const storybook = globalThis as unknown as StorybookWindow;
-        await storybook.__STORYBOOK_PREVIEW__?.ready();
-        const outcomes: Record<string, StoryOutcome | undefined> = {};
-        storybook[key] = outcomes;
-        const channel = storybook.__STORYBOOK_ADDONS_CHANNEL__;
-        // Sent once its `play` function is over.
-        channel.on("storyRendered", (storyId) => {
-          outcomes[storyId as string] ??= { status: "shown" };
-        });
-        for (const event of [
-          "playFunctionThrewException",
-          "storyErrored",
-          "storyMissing",
-          "storyThrewException",
-        ]) {
-          channel.on(event, (error) => {
-            const storyId =
-              storybook.__STORYBOOK_PREVIEW__?.currentSelection?.storyId;
-            if (storyId === undefined) return;
-            const { message = event } = (error ?? {}) as { message?: string };
-            outcomes[storyId] = { status: "failed", message };
+      await page.evaluate(
+        async ([key, readKey]) => {
+          const storybook = globalThis as unknown as StorybookWindow;
+          await storybook.__STORYBOOK_PREVIEW__?.ready();
+          const outcomes: Record<string, StoryOutcome | undefined> = {};
+          storybook[key] = outcomes;
+          Object.assign(globalThis, {
+            [readKey]: (storyId: string) => outcomes[storyId],
           });
-        }
-      }, outcomesKey);
+          const channel = storybook.__STORYBOOK_ADDONS_CHANNEL__;
+          // Sent once its `play` function is over.
+          channel.on("storyRendered", (storyId) => {
+            outcomes[storyId as string] ??= { status: "shown" };
+          });
+          for (const event of [
+            "playFunctionThrewException",
+            "storyErrored",
+            "storyMissing",
+            "storyThrewException",
+          ]) {
+            channel.on(event, (error) => {
+              const storyId =
+                storybook.__STORYBOOK_PREVIEW__?.currentSelection?.storyId;
+              if (storyId === undefined) return;
+              const { message = event } = (error ?? {}) as { message?: string };
+              outcomes[storyId] = { status: "failed", message };
+            });
+          }
+        },
+        [outcomesKey, readOutcomeKey] as const,
+      );
     },
 
     listStories: async (page) => {
@@ -171,12 +177,6 @@ export const createWebDriver = async ({
             { storyId: id, viewMode: "story" },
           );
         },
-        [outcomesKey, storyId] as const,
-      ),
-
-    getStoryOutcome: (page, storyId) =>
-      page.evaluate(
-        ([key, id]) => (globalThis as unknown as StorybookWindow)[key][id],
         [outcomesKey, storyId] as const,
       ),
 

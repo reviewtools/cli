@@ -18,9 +18,9 @@ Builds, browsers and measures run on your side, and only results are sent: see
 
 ## Start
 
-Add the repository in the app first. GitHub Actions then needs no secret: see
-[the workflow](#github-actions). Elsewhere, the url of the server and the token of
-the repository come from the environment:
+Install the GitHub App on the repository. GitHub Actions then needs no token: see
+[the workflow](#github-actions). Anywhere else, the url of the server and the
+token of the repository, from its setup page, come from the environment:
 
 ```sh
 export REVIEWTOOLS_URL=https://…
@@ -208,7 +208,8 @@ command once per package, each with its own `--project`.
 
 With `id-token: write`, GitHub gives the job a token that says which repository it
 runs for, and that expires within minutes. The CLI asks for one meant for your
-server alone. The repository must have been added in the app before.
+server alone. The GitHub App has to be installed on the repository: the first report
+adds it.
 
 GitHub gives neither this permission nor a secret to the pull requests of forks:
 skip these steps there with

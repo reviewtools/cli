@@ -120,7 +120,7 @@ test("a refused token is replaced once, then the server is right", async () => {
     retryDelayMs: 0,
   });
   await expect(client.finishReport("report")).rejects.toThrow(
-    "does not know this repository: add it there first",
+    "does not know this repository: install its GitHub App on it",
   );
   expect(
     fetchMock.mock.calls

@@ -17,6 +17,11 @@ const requestTimeoutMs = 60_000;
 const maxBusyMs = 10 * 60_000;
 
 export interface ApiClient {
+  /**
+   * Rejects when the server does not know who asks: said before the long work,
+   * not after. False when it takes nothing from them.
+   */
+  checkAccess: (commit: string) => Promise<boolean>;
   /** Undefined when the server takes no more images. */
   createReport: (
     input: VisualReportInput,
@@ -156,6 +161,16 @@ export const createApiClient = ({
   };
 
   return {
+    checkAccess: async (commit) => {
+      const response = await request({
+        method: "GET",
+        path: `/commits/${commit}`,
+      });
+      if (response.status === 402) return false;
+      await expectOk(response);
+      return true;
+    },
+
     createReport: async (input) => {
       const response = await request({
         method: "POST",
