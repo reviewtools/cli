@@ -151,6 +151,13 @@ test("dependencies say what was asked for, and what is wrong", () => {
                 license: "MIT",
               },
               { name: "left-pad", version: "1.3.0", isDirect: true },
+              {
+                name: "vitest",
+                version: "5.1.2",
+                isDirect: true,
+                isDev: true,
+                license: "MIT",
+              },
               { name: "nested", version: "1.0.0", isDirect: false },
             ],
             removed: [{ name: "gone", version: "1.0.0", isDirect: true }],
@@ -175,6 +182,7 @@ test("dependencies say what was asked for, and what is wrong", () => {
     "  vulnerable: nested 1.0.0 (high): Injection",
     "  added: date-fns 4.1.0 (22.6 MB, MIT)",
     "  added: left-pad 1.3.0",
+    "  added: vitest 5.1.2 (dev, MIT)",
     "  in several versions: ms 2.1.3, 2.0.0",
   ]);
 });

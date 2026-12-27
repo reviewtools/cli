@@ -87,7 +87,11 @@ test("a pull request lists what it changes, not what others did since", async ()
   repository.git("switch", "-qc", "feat/c");
   repository.commit({
     "app/yarn.lock": lock(["a", "1.0.0"], ["b", "1.1.0"], ["c", "1.0.0"]),
-    "app/web/package.json": manifest({ c: "1.0.0" }),
+    "app/web/package.json": JSON.stringify({
+      dependencies: null,
+      devDependencies: { c: "1.0.0" },
+    }),
+    "app/fixtures/package.json": "null",
   });
   repository.git("switch", "-q", "main");
   repository.commit({ "other/yarn.lock": lock(["z", "1.0.0"]) });
@@ -105,6 +109,7 @@ test("a pull request lists what it changes, not what others did since", async ()
         name: "c",
         version: "1.0.0",
         isDirect: true,
+        isDev: true,
         bytes: 35,
         license: "MIT",
       },

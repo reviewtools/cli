@@ -1,6 +1,16 @@
-import type { LockfileParser, RequestedPackages } from "./LockfileParser.ts";
-import type { PackageReference } from "./packageKeys.ts";
-import { isLocal, listPackages, splitKey, toKey } from "./packageKeys.ts";
+import type {
+  LockfileParser,
+  Manifest,
+  RequestedPackages,
+} from "./LockfileParser.ts";
+import type { DirectPackages, PackageReference } from "./packageKeys.ts";
+import {
+  isLocal,
+  listPackages,
+  splitKey,
+  splitManifest,
+  toKey,
+} from "./packageKeys.ts";
 
 interface Block {
   /** What is asked for, as `react@^19.0.0`. */
@@ -74,7 +84,27 @@ const listDirectKeys = (
   return keys;
 };
 
-const parseClassic: LockfileParser = (content, readRequested) => {
+/** Yarn installs no peer: a package.json that has one does not ask for it. */
+const listManifestKeys = (
+  manifests: readonly Manifest[],
+  resolved: ReadonlyMap<string, PackageReference>,
+): DirectPackages<Set<string>> => {
+  const requested = manifests.map(({ peerDependencies, ...manifest }) =>
+    splitManifest(manifest),
+  );
+  return {
+    runtime: listDirectKeys(
+      requested.map(({ runtime }) => runtime),
+      resolved,
+    ),
+    dev: listDirectKeys(
+      requested.map(({ dev }) => dev),
+      resolved,
+    ),
+  };
+};
+
+const parseClassic: LockfileParser = (content, readManifests) => {
   const resolved = new Map<string, PackageReference>();
   for (const { descriptors, fields } of readBlocks(content)) {
     const { version } = fields;
@@ -98,7 +128,7 @@ const parseClassic: LockfileParser = (content, readRequested) => {
   }
   return listPackages(
     resolved.values(),
-    listDirectKeys(readRequested(), resolved),
+    listManifestKeys(readManifests(), resolved),
   );
 };
 
@@ -116,8 +146,11 @@ const readBerryReference = ({
   return { name, version: isElsewhere ? source : version };
 };
 
-/** It holds the packages of the repository too, and what they ask for. */
-const parseBerry: LockfileParser = (content) => {
+/**
+ * It holds the packages of the repository too, and what they ask for, but not
+ * which of it is for development.
+ */
+const parseBerry: LockfileParser = (content, readManifests) => {
   const resolved = new Map<string, PackageReference>();
   const requested: RequestedPackages[] = [];
   for (const { descriptors, fields, dependencies } of readBlocks(content)) {
@@ -130,13 +163,19 @@ const parseBerry: LockfileParser = (content) => {
     if (!reference) continue;
     for (const descriptor of descriptors) resolved.set(descriptor, reference);
   }
-  return listPackages(resolved.values(), listDirectKeys(requested, resolved));
+  const directKeys = listDirectKeys(requested, resolved);
+  const { runtime, dev } = listManifestKeys(readManifests(), resolved);
+  const devKeys = directKeys.intersection(dev).difference(runtime);
+  return listPackages(resolved.values(), {
+    runtime: directKeys.difference(devKeys),
+    dev: devKeys,
+  });
 };
 
-export const parseYarnLock: LockfileParser = (content, readRequested) => {
-  if (/^__metadata:$/m.test(content)) return parseBerry(content, readRequested);
+export const parseYarnLock: LockfileParser = (content, readManifests) => {
+  if (/^__metadata:$/m.test(content)) return parseBerry(content, readManifests);
   if (content.includes("# yarn lockfile v1")) {
-    return parseClassic(content, readRequested);
+    return parseClassic(content, readManifests);
   }
   throw new TypeError("it does not say its version");
 };

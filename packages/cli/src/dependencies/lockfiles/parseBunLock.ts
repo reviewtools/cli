@@ -1,13 +1,15 @@
-import type { LockfileParser, RequestedPackages } from "./LockfileParser.ts";
+import type { LockfileParser, Manifest } from "./LockfileParser.ts";
 import type { PackageReference } from "./packageKeys.ts";
-import { isLocal, listPackages, splitKey, toKey } from "./packageKeys.ts";
+import {
+  isLocal,
+  listPackages,
+  splitKey,
+  splitManifest,
+  toKey,
+} from "./packageKeys.ts";
 
-interface Workspace {
+interface Workspace extends Manifest {
   name?: string;
-  dependencies?: RequestedPackages;
-  devDependencies?: RequestedPackages;
-  optionalDependencies?: RequestedPackages;
-  peerDependencies?: RequestedPackages;
 }
 
 interface BunLock {
@@ -39,18 +41,16 @@ export const parseBunLock: LockfileParser = (content) => {
     if (!reference) throw new TypeError(`${path} has no version`);
     if (!isLocal(reference.version)) references.set(path, reference);
   }
-  const directKeys = new Set<string>();
+  const direct = { runtime: new Set<string>(), dev: new Set<string>() };
   for (const workspace of Object.values(workspaces)) {
-    for (const name of Object.keys({
-      ...workspace.dependencies,
-      ...workspace.devDependencies,
-      ...workspace.optionalDependencies,
-      ...workspace.peerDependencies,
-    })) {
-      const reference =
-        references.get(`${workspace.name}/${name}`) ?? references.get(name);
-      if (reference) directKeys.add(toKey(reference));
+    const requested = splitManifest(workspace);
+    for (const kind of ["runtime", "dev"] as const) {
+      for (const name of Object.keys(requested[kind])) {
+        const reference =
+          references.get(`${workspace.name}/${name}`) ?? references.get(name);
+        if (reference) direct[kind].add(toKey(reference));
+      }
     }
   }
-  return listPackages(references.values(), directKeys);
+  return listPackages(references.values(), direct);
 };

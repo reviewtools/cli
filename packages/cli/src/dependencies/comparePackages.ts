@@ -52,6 +52,7 @@ const pairVersions = (
         from: previous!.version,
         to: next.version,
         isDirect: next.isDirect,
+        ...(next.isDev ? { isDev: true } : {}),
       });
       return false;
     });

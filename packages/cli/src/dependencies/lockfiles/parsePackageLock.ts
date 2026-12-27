@@ -1,18 +1,14 @@
-import type { LockfileParser, RequestedPackages } from "./LockfileParser.ts";
-import type { PackageReference } from "./packageKeys.ts";
-import { isLocal, listPackages, toKey } from "./packageKeys.ts";
+import type { LockfileParser, Manifest } from "./LockfileParser.ts";
+import type { DirectPackages, PackageReference } from "./packageKeys.ts";
+import { isLocal, listPackages, splitManifest, toKey } from "./packageKeys.ts";
 
-interface LockedEntry {
+interface LockedEntry extends Manifest {
   /** When it is installed under another name. */
   name?: string;
   version?: string;
   resolved?: string;
   /** To a directory of the repository. */
   link?: boolean;
-  dependencies?: RequestedPackages;
-  devDependencies?: RequestedPackages;
-  optionalDependencies?: RequestedPackages;
-  peerDependencies?: RequestedPackages;
 }
 
 const modules = "node_modules/";
@@ -57,7 +53,7 @@ export const parsePackageLock: LockfileParser = (content) => {
     );
   }
   const references = new Map<string, PackageReference>();
-  const directPaths = new Set<string>();
+  const directPaths = { runtime: new Set<string>(), dev: new Set<string>() };
   for (const [path, entry] of Object.entries(entries)) {
     if (path.includes(modules)) {
       const reference = readReference(path, entry);
@@ -65,18 +61,23 @@ export const parsePackageLock: LockfileParser = (content) => {
       continue;
     }
     // The root, as "", and the packages of its workspaces.
-    for (const name of Object.keys({
-      ...entry.dependencies,
-      ...entry.devDependencies,
-      ...entry.optionalDependencies,
-      ...entry.peerDependencies,
-    })) {
-      const installed = findInstalled(entries, path, name);
-      if (installed !== undefined) directPaths.add(installed);
+    const requested = splitManifest(entry);
+    for (const kind of ["runtime", "dev"] as const) {
+      for (const name of Object.keys(requested[kind])) {
+        const installed = findInstalled(entries, path, name);
+        if (installed !== undefined) directPaths[kind].add(installed);
+      }
     }
   }
-  const directKeys = [...references].flatMap(([path, reference]) =>
-    directPaths.has(path) ? [toKey(reference)] : [],
-  );
-  return listPackages(references.values(), new Set(directKeys));
+  const listKeys = (paths: ReadonlySet<string>): Set<string> =>
+    new Set(
+      [...references].flatMap(([path, reference]) =>
+        paths.has(path) ? [toKey(reference)] : [],
+      ),
+    );
+  const direct: DirectPackages<Set<string>> = {
+    runtime: listKeys(directPaths.runtime),
+    dev: listKeys(directPaths.dev),
+  };
+  return listPackages(references.values(), direct);
 };

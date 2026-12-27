@@ -1,11 +1,14 @@
 import { expect, test } from "vitest";
 import { parsePnpmLock } from "./parsePnpmLock.ts";
 
-const parse = (content: string): [string, string, boolean][] =>
-  parsePnpmLock(content, () => []).map(({ name, version, isDirect }) => [
+/** Whether it is direct, or `dev`. */
+type Asked = boolean | "dev";
+
+const parse = (content: string): [string, string, Asked][] =>
+  parsePnpmLock(content, () => []).map(({ name, version, isDirect, isDev }) => [
     name,
     version,
-    isDirect,
+    isDev ? "dev" : isDirect,
   ]);
 
 const v9 = `---
@@ -103,7 +106,7 @@ snapshots:
 test("reads the packages of v9, without pnpm itself nor local ones", () => {
   expect(parse(v9)).toEqual([
     ["@react-native/assets", "0.81.5", true],
-    ["eslint", "10.17.0", true],
+    ["eslint", "10.17.0", "dev"],
     [
       "forked",
       "https://codeload.github.com/owner/forked/tar.gz/47ccb63c5b9b296b39188717b0efc4123a036d47",
@@ -155,6 +158,58 @@ packages:
     ["react-dom", "18.2.0", true],
     ["forked", "github.com/owner/forked/47ccb63", true],
   ]);
+});
+
+test("a package is for development when nothing else asks for it", () => {
+  expect(
+    parse(`lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      dependencies:
+        specifier: 1.0.0
+        version: 1.0.0
+      react:
+        specifier: 19.0.0
+        version: 19.0.0
+
+  packages/ui:
+    optionalDependencies:
+      react:
+        specifier: 19.0.0
+        version: 19.0.0
+
+packages:
+
+  dependencies@1.0.0:
+    resolution: {integrity: sha512-a==}
+
+  react@19.0.0:
+    resolution: {integrity: sha512-b==}
+`),
+  ).toEqual([
+    ["dependencies", "1.0.0", "dev"],
+    ["react", "19.0.0", true],
+  ]);
+  expect(
+    parse(`lockfileVersion: '6.0'
+
+devDependencies:
+  forked:
+    specifier: github:owner/forked
+    version: github.com/owner/forked/47ccb63
+
+packages:
+
+  github.com/owner/forked/47ccb63:
+    resolution: {tarball: https://codeload.github.com/owner/forked/tar.gz/47ccb63}
+    name: forked
+    version: 1.0.0
+    dev: true
+`),
+  ).toEqual([["forked", "github.com/owner/forked/47ccb63", "dev"]]);
 });
 
 test("a project may have no package", () => {
