@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.2.1](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.2.0...%40reviewtools%2Fcli%400.2.1) (2026-12-27)
+
+### Performance Improvements
+
+* capture the stories faster
+
 ## [0.2.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.1.0...%40reviewtools%2Fcli%400.2.0) (2026-12-27)
 
 ### Features
