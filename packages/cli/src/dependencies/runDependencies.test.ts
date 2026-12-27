@@ -76,6 +76,10 @@ test("on the base branch, counts the packages", async () => {
       },
     ],
   });
+  expect(readReport().packages).toEqual({
+    duplicated: [{ name: "a", versions: ["2.0.0", "1.0.0"] }],
+    omitted: 0,
+  });
   expect(readReport()).not.toHaveProperty("details");
 });
 
@@ -150,7 +154,7 @@ test("with an audit, lists the vulnerabilities of what is new", async () => {
       : fetchServer(url, init),
   );
   await run({ pullRequest: 12, isAudited: true });
-  const { metrics, details } = readReport();
+  const { metrics, details, packages } = readReport();
   expect(metrics.at(-1)).toEqual({
     name: "Vulnerabilities",
     value: 2,
@@ -162,7 +166,11 @@ test("with an audit, lists the vulnerabilities of what is new", async () => {
       { name: "a", version: "2.0.0", severity: "high", title: "Injection" },
     ],
   });
-  expect(JSON.stringify(details)).not.toContain('"id"');
+  expect(packages?.vulnerabilities).toEqual([
+    { name: "a", version: "2.0.0", severity: "high", title: "Injection" },
+    { name: "old", version: "1.0.0", severity: "high", title: "Injection" },
+  ]);
+  expect(JSON.stringify({ details, packages })).not.toContain('"id"');
 });
 
 test("says which lockfile it needs", async () => {

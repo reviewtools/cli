@@ -1,6 +1,7 @@
 import type {
   ChangedPackage,
   DependencyChanges,
+  DuplicatedPackage,
   PackageVersion,
 } from "@reviewtools/shared";
 
@@ -16,6 +17,25 @@ const groupByName = (
 /** The most recent first. */
 const compareVersions = (a: PackageVersion, b: PackageVersion): number =>
   b.version.localeCompare(a.version, "en", { numeric: true });
+
+const toDuplicated = (
+  name: string,
+  packages: readonly PackageVersion[],
+): DuplicatedPackage => ({
+  name,
+  versions: packages.toSorted(compareVersions).map(({ version }) => version),
+});
+
+/** Those in several versions, by name. */
+export const listDuplicated = (
+  packages: readonly PackageVersion[],
+): DuplicatedPackage[] =>
+  groupByName(packages)
+    .entries()
+    .filter(([, versions]) => versions.length > 1)
+    .map(([name, versions]) => toDuplicated(name, versions))
+    .toArray()
+    .toSorted((a, b) => (a.name < b.name ? -1 : 1));
 
 const getMajor = ({ version }: PackageVersion): string =>
   version.split(".", 1)[0]!;
@@ -88,11 +108,7 @@ export const comparePackages = (
     changes.removed.push(...pairs.removed);
     changes.changed.push(...pairs.changed);
     if (after.length > 1 && before.length < 2) {
-      const versions = after.toSorted(compareVersions);
-      changes.duplicated.push({
-        name,
-        versions: versions.map(({ version }) => version),
-      });
+      changes.duplicated.push(toDuplicated(name, after));
     }
   }
   changes.added.sort(compareByName);

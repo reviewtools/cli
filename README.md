@@ -292,8 +292,8 @@ of the others. `(not mapped)` is what no source map tells.
 npx @reviewtools/cli dependencies --project app --audit --max-duplicates 20
 ```
 
-Counts the packages of the lockfile, each version of them, and those installed in
-several versions. In a pull request, lists the ones that are added, updated and
+Counts the packages of the lockfile, each version of them, and lists those installed
+in several versions. In a pull request, lists the ones that are added, updated and
 removed since the base, first those a `package.json` of the repository asks for, and
 says which are only in `devDependencies`.
 Run it once the packages are installed: it reads the size and the license of the
@@ -305,8 +305,8 @@ the lockfile has to be committed. `--lockfile <path>` tells which one, when it i
 not in the current directory or not alone there. The limits are `--max-packages`
 and `--max-duplicates`.
 
-`--audit` counts the known vulnerabilities, and lists those of the packages that
-are added or updated. For that, **the name and the version of every package of the
+`--audit` counts and lists the known vulnerabilities, and in a pull request tells
+those of the packages that are added or updated. For that, **the name and the version of every package of the
 lockfile go to `registry.npmjs.org`, the names of private packages included**.
 Without this option, nothing is sent to npm.
 
@@ -436,17 +436,17 @@ npx @reviewtools/cli metrics --project app/build --name "Build time" \
 With every report: the project, the commit, its branch, its pull request, and the
 commits before it. Then, by command:
 
-| Command          | What it sends                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `visual`         | The images, the names of the stories, the errors of those that failed                             |
-| `size`           | The names and the sizes of files, or the total alone with `--total`                               |
-| `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                       |
-| `dependencies`   | Counts, the packages that change: names, versions, sizes, licenses, vulnerabilities               |
-| `api`            | The names and the signatures of what a library exports                                            |
-| `coverage`       | Percentages and counts, the paths of the measured files, and the numbers of their uncovered lines |
-| `tests`          | Counts, a duration, the names of failed tests and the first line of their messages                |
-| `metrics`        | The metrics you give                                                                              |
-| `comment`        | The comment you write, and the number of the pull request                                         |
+| Command          | What it sends                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `visual`         | The images, the names of the stories, the errors of those that failed                                     |
+| `size`           | The names and the sizes of files, or the total alone with `--total`                                       |
+| `size --modules` | Also the names and the sizes of npm packages and of folders of your sources                               |
+| `dependencies`   | Counts, the packages that change, are in several versions or vulnerable: names, versions, sizes, licenses |
+| `api`            | The names and the signatures of what a library exports                                                    |
+| `coverage`       | Percentages and counts, the paths of the measured files, and the numbers of their uncovered lines         |
+| `tests`          | Counts, a duration, the names of failed tests and the first line of their messages                        |
+| `metrics`        | The metrics you give                                                                                      |
+| `comment`        | The comment you write, and the number of the pull request                                                 |
 
 Never the content of a measured file.
 
