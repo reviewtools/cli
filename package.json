@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b",
+    "build:banners": "node scripts/build-comment-banners.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings",
