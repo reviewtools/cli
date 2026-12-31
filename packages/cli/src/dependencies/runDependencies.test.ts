@@ -85,12 +85,17 @@ test("on the base branch, counts the packages", async () => {
 
 test("a pull request lists what it changes, not what others did since", async () => {
   repository.commit({
-    "app/yarn.lock": lock(["a", "1.0.0"], ["b", "1.0.0"]),
+    "app/yarn.lock": lock(["a", "1.0.0"], ["b", "1.0.0"], ["m", "1.0.0"]),
     "app/package.json": manifest({ a: "1.0.0" }),
   });
   repository.git("switch", "-qc", "feat/c");
   repository.commit({
-    "app/yarn.lock": lock(["a", "1.0.0"], ["b", "1.1.0"], ["c", "1.0.0"]),
+    "app/yarn.lock": lock(
+      ["a", "1.0.0"],
+      ["b", "1.0.0"],
+      ["m", "1.1.0"],
+      ["c", "1.0.0"],
+    ),
     "app/web/package.json": JSON.stringify({
       dependencies: null,
       devDependencies: { c: "1.0.0" },
@@ -98,7 +103,9 @@ test("a pull request lists what it changes, not what others did since", async ()
     "app/fixtures/package.json": "null",
   });
   repository.git("switch", "-q", "main");
-  repository.commit({ "other/yarn.lock": lock(["z", "1.0.0"]) });
+  repository.commit({
+    "app/yarn.lock": lock(["a", "1.2.0"], ["b", "1.0.0"], ["m", "1.0.0"]),
+  });
   repository.git("switch", "-q", "feat/c");
   const event = repository.checkOutPullRequest();
   repository.write(
@@ -119,7 +126,7 @@ test("a pull request lists what it changes, not what others did since", async ()
       },
     ],
     removed: [],
-    changed: [{ name: "b", from: "1.0.0", to: "1.1.0", isDirect: false }],
+    changed: [{ name: "m", from: "1.0.0", to: "1.1.0", isDirect: false }],
     duplicated: [],
     vulnerabilities: [],
     omitted: 0,

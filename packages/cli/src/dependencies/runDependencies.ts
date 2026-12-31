@@ -7,6 +7,7 @@ import type {
 } from "@reviewtools/shared";
 import { metricReportLimits } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
+import { createGit } from "../git/createGit.ts";
 import type { RunContext } from "../report/createMetricReporter.ts";
 import { createMetricReporter } from "../report/createMetricReporter.ts";
 import type { FoundVulnerability } from "./auditPackages.ts";
@@ -83,9 +84,12 @@ export const runDependencies = async ({
     pullRequest,
   });
   const lockfile = findLockfile({ cwd, lockfile: givenLockfile });
-  // In GitHub Actions, the files are those of a merge: what others changed on the
-  // base branch since would show as a change of the pull request.
-  const head = readLockedPackages({ lockfile, commit: commit.commit });
+  // Not the commit of the report: in GitHub Actions a merge is measured, and
+  // compared with the base branch it was made with.
+  const head = readLockedPackages({
+    lockfile,
+    commit: createGit(cwd).run("rev-parse", "HEAD"),
+  });
   if (!head) {
     throw new CliError(
       `${basename(lockfile)} is not in the commit ${commit.commit.slice(0, 7)}: commit it first`,

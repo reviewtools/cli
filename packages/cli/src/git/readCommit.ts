@@ -3,6 +3,7 @@ import { reportLimits } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
 import { createGit } from "./createGit.ts";
 import { findBranch } from "./findBranch.ts";
+import { findMergedBase } from "./findMergedBase.ts";
 import { findPullRequest } from "./findPullRequest.ts";
 
 interface ReadCommitParams {
@@ -47,21 +48,19 @@ export const readCommit = ({
     pullRequest?.headBranch ??
     (env.GITHUB_REF_NAME || git.run("branch", "--show-current") || "HEAD");
   const baseBranch = pullRequest?.baseBranch ?? defaultBaseBranch;
-  const mergeBase = git.tryRun(
-    "merge-base",
-    findBranch(git, baseBranch),
-    commit,
-  );
-  const ancestors = mergeBase
+  const base =
+    findMergedBase(git, pullRequest) ??
+    git.tryRun("merge-base", findBranch(git, baseBranch), commit);
+  const ancestors = base
     ? git
         .run(
           "rev-list",
           "--first-parent",
           `--max-count=${reportLimits.ancestors + 1}`,
-          mergeBase,
+          base,
         )
         .split("\n")
-        // On the base branch itself, the commit is its own merge base.
+        // On the base branch itself, the commit is its own base.
         .filter((ancestor) => ancestor !== commit)
         .slice(0, reportLimits.ancestors)
     : [];

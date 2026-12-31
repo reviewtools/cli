@@ -1,5 +1,6 @@
 import type { Git } from "./createGit.ts";
 import { findBranch } from "./findBranch.ts";
+import { findMergedBase } from "./findMergedBase.ts";
 import type { ChangedLines } from "./parseDiff.ts";
 import { parseDiff } from "./parseDiff.ts";
 import { findPullRequest } from "./findPullRequest.ts";
@@ -26,8 +27,7 @@ const diffOptions = [
 
 /**
  * What the branch or the pull request changed, numbered as in the files that
- * were tested. GitHub Actions tests a merge of the pull request: its first
- * parent is the base branch as it was then.
+ * were tested.
  */
 export const readChangedLines = ({
   git,
@@ -41,17 +41,13 @@ export const readChangedLines = ({
     pullRequest: number,
     baseBranch,
   });
-  const isMerge =
-    pullRequest !== undefined &&
-    git.tryRun("rev-parse", "--verify", "--quiet", "HEAD^2") ===
-      pullRequest.headCommit;
-  const from = isMerge
-    ? "HEAD^1"
-    : git.tryRun(
-        "merge-base",
-        findBranch(git, pullRequest?.baseBranch ?? baseBranch),
-        "HEAD",
-      );
+  const from =
+    findMergedBase(git, pullRequest) ??
+    git.tryRun(
+      "merge-base",
+      findBranch(git, pullRequest?.baseBranch ?? baseBranch),
+      "HEAD",
+    );
   if (from === undefined) return new Map();
   return parseDiff(
     git.run(

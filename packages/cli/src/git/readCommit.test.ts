@@ -85,6 +85,50 @@ test("in a pull request, the commit is the one pushed, not the merge", () => {
   });
 });
 
+test("a merge is compared with the base branch it was made with", () => {
+  const first = commitFile("first");
+  git("switch", "-qc", "feat/button");
+  writeFileSync(join(cwd, "other"), "other");
+  git("add", ".");
+  git("commit", "-qm", "other");
+  const head = git("rev-parse", "HEAD");
+  // Another pull request is merged: the files that are tested have it too.
+  git("switch", "-q", "main");
+  const second = commitFile("second");
+  git("switch", "-q", "--detach", "main");
+  git("merge", "-q", "--no-ff", "-m", "merge", "feat/button");
+  // And one more since, which they do not have.
+  git(
+    "branch",
+    "-f",
+    "main",
+    git("commit-tree", "-p", "main", "-m", "third", "main^{tree}"),
+  );
+  const eventPath = join(cwd, ".git/event.json");
+  writeFileSync(
+    eventPath,
+    JSON.stringify({
+      pull_request: {
+        number: 12,
+        head: { sha: head, ref: "feat/button" },
+        base: { ref: "main" },
+      },
+    }),
+  );
+  const env = { CI: "true", GITHUB_EVENT_PATH: eventPath };
+  expect(readCommit({ cwd, env, baseBranch: "main" })).toMatchObject({
+    commit: head,
+    ancestors: [second, first],
+  });
+
+  // A workflow that checks out the pull request alone.
+  git("switch", "-q", "feat/button");
+  expect(readCommit({ cwd, env, baseBranch: "main" })).toMatchObject({
+    commit: head,
+    ancestors: [first],
+  });
+});
+
 test("a pull request given by hand is about the last commit", () => {
   const first = commitFile("first");
   git("switch", "-qc", "feat/button");
