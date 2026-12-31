@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.1](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.4.0...%40reviewtools%2Fcli%400.4.1) (2026-12-31)
+
+### Bug Fixes
+
+* compare a pull request with the base branch it was tested with
+
+### Performance Improvements
+
+* capture without the frame limit of the browser, and add --captures-only
+
 ## [0.4.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.3.0...%40reviewtools%2Fcli%400.4.0) (2026-12-27)
 
 ### Features
