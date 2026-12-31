@@ -76,6 +76,7 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
       browsers,
       source: { kind: "react-native", url: `${server.origin}/index.html` },
       modes: ["light"],
+      capturesOnly: false,
     });
 
   test("captures each story in its variants, the same every time", async () => {

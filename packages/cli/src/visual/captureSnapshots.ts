@@ -37,6 +37,8 @@ interface CaptureSnapshotsParams {
   source: StorybookSource;
   /** Those of the project; a story can ask for others. */
   modes: readonly ColorMode[];
+  /** Without the stories that are played and not compared. */
+  capturesOnly: boolean;
 }
 
 /**
@@ -176,6 +178,7 @@ export const captureSnapshots = async ({
   browsers,
   source,
   modes,
+  capturesOnly,
 }: CaptureSnapshotsParams): Promise<CapturedStorybook> => {
   const driver = await createDriver(source);
   try {
@@ -188,6 +191,7 @@ export const captureSnapshots = async ({
       stories,
       modes,
       maxPages,
+      capturesOnly,
     });
     if (pages.length === 0) throw new CliError("No story to capture");
     const byPage = await Promise.all(

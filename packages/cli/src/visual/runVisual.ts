@@ -1,9 +1,8 @@
-import type { ColorMode } from "@reviewtools/shared";
 import { createApiClient } from "../api/createApiClient.ts";
 import { limitReachedMessage } from "../api/limitReachedMessage.ts";
 import { readServer } from "../api/readServer.ts";
 import { readCommit } from "../git/readCommit.ts";
-import type { CapturedStorybook, StorybookSource } from "./captureSnapshots.ts";
+import type { CapturedStorybook } from "./captureSnapshots.ts";
 import { captureSnapshots } from "./captureSnapshots.ts";
 import { createBrowserHolder } from "./createBrowserHolder.ts";
 import { describeFailures } from "./describeFailures.ts";
@@ -16,16 +15,11 @@ interface RunVisualParams extends VisualCommand {
 }
 
 const captureAll = async (
-  source: StorybookSource,
-  modes: readonly ColorMode[],
+  options: Pick<VisualCommand, "source" | "modes" | "capturesOnly">,
 ): Promise<CapturedStorybook> => {
   const browsers = createBrowserHolder();
   try {
-    return await captureSnapshots({
-      browsers,
-      source,
-      modes,
-    });
+    return await captureSnapshots({ browsers, ...options });
   } finally {
     await browsers.close();
   }
@@ -36,6 +30,7 @@ export const runVisual = async ({
   env,
   source,
   modes,
+  capturesOnly,
   project,
   baseBranch,
   pullRequest,
@@ -48,7 +43,11 @@ export const runVisual = async ({
     return;
   }
 
-  const { snapshots, failures } = await captureAll(source, modes);
+  const { snapshots, failures } = await captureAll({
+    source,
+    modes,
+    capturesOnly,
+  });
   console.log(`Captured ${snapshots.length} snapshots`);
   const failedStories = describeFailures([...snapshots, ...failures]);
   if (failedStories.length > 0) {

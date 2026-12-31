@@ -32,7 +32,7 @@ const frameMs = 16;
  */
 const settleMs = 2000;
 const settleStepMs = 500;
-const stabilityWaitMs = 80;
+const stabilityWaitMs = 16;
 const framePollMs = 20;
 const maxAttempts = 15;
 

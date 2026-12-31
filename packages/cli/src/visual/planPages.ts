@@ -24,6 +24,8 @@ interface PlanPagesParams {
   modes: readonly ColorMode[];
   /** Shared between the modes, which have one at least. */
   maxPages: number;
+  /** Without the stories that are played and not compared. */
+  capturesOnly: boolean;
 }
 
 /** A story with a size of its own is captured once per mode. */
@@ -82,12 +84,16 @@ export const planPages = ({
   stories,
   modes,
   maxPages,
+  capturesOnly,
 }: PlanPagesParams): PlannedPage[] => {
+  const shownStories = capturesOnly
+    ? stories.filter(({ treatment }) => treatment !== "check")
+    : stories;
   const byMode = colorModes
     .map((mode) => ({
       mode,
       stories: viewportNames.flatMap((viewport) =>
-        stories
+        shownStories
           .filter((story) => isShownIn(story, { mode, viewport }, modes))
           .map((story): PlannedStory => ({ story, viewport })),
       ),

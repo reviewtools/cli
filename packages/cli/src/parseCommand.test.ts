@@ -15,8 +15,22 @@ test("visual compares with main by default", () => {
       modes: ["light"],
       project: "ui",
       baseBranch: "main",
+      capturesOnly: false,
     },
   });
+});
+
+test("visual can leave out the stories that are never compared", () => {
+  expect(
+    parseCommand([
+      "visual",
+      "--react-native-url",
+      url,
+      "--project",
+      "ui",
+      "--captures-only",
+    ]),
+  ).toMatchObject({ ok: true, command: { capturesOnly: true } });
 });
 
 test.each([

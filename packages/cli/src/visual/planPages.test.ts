@@ -15,8 +15,10 @@ const story = (
   ...overrides,
 });
 
-const describePlan = (params: Parameters<typeof planPages>[0]): string[] =>
-  planPages(params).map(
+type PlanParams = Omit<Parameters<typeof planPages>[0], "capturesOnly">;
+
+const describePlan = (params: PlanParams, capturesOnly = false): string[] =>
+  planPages({ ...params, capturesOnly }).map(
     ({ mode, stories }) =>
       `${mode}: ${stories.map(({ story: { id }, viewport }) => `${id}-${viewport}`).join(" ")}`,
   );
@@ -80,6 +82,19 @@ test("a test is played once, and a story left out never", () => {
   ]);
 });
 
+test("captures only plays no test", () => {
+  expect(
+    describePlan(
+      {
+        stories: [story("one"), story("test", { treatment: "check" })],
+        modes: ["light"],
+        maxPages: 2,
+      },
+      true,
+    ),
+  ).toEqual(["light: one-mobile", "light: one-desktop"]);
+});
+
 test("the mode that plays the tests has more pages", () => {
   const plan = planPages({
     stories: [
@@ -90,6 +105,7 @@ test("the mode that plays the tests has more pages", () => {
     ],
     modes: ["light", "dark"],
     maxPages: 8,
+    capturesOnly: false,
   });
   expect(plan.map(({ mode, stories }) => [mode, stories.length])).toEqual([
     ["light", 10],
@@ -104,5 +120,7 @@ test("the mode that plays the tests has more pages", () => {
 });
 
 test("nothing to capture opens nothing", () => {
-  expect(planPages({ stories: [], modes: ["light"], maxPages: 4 })).toEqual([]);
+  expect(describePlan({ stories: [], modes: ["light"], maxPages: 4 })).toEqual(
+    [],
+  );
 });

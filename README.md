@@ -482,6 +482,10 @@ npx @reviewtools/cli visual --project ui --storybook-dir storybook-static \
 `--dark-globals` is the global that turns the stories dark. Leave it out when
 they follow the color mode of the system.
 
+A story that is a test (`snapshot: false`, see
+[Parameters of a story](#parameters-of-a-story)) is played too. When another job
+already runs these tests, `--captures-only` leaves them out.
+
 ## React Native Storybook
 
 A React Native Storybook is captured as it renders on the web, with React Native

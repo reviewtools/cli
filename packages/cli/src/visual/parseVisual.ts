@@ -17,6 +17,8 @@ import {
 
 export interface VisualCommand extends ProjectCommand, StorybookCommand {
   name: "visual";
+  /** Without the stories that are played and not compared. */
+  capturesOnly: boolean;
 }
 
 export const visualDefinition: CommandDefinition<VisualCommand> = {
@@ -31,17 +33,25 @@ ${storybookUsage}
 Options:
 ${projectUsage}
 ${modesUsage}
+  --captures-only
+    Leaves out the stories that are never compared, when another job already
+    plays them. By default they are played, and reported when they fail.
 
 ${environmentUsage}`,
   parse: (args) => {
     const { values } = parseArgs({
       args,
-      options: { ...storybookOptions, ...projectOptions },
+      options: {
+        ...storybookOptions,
+        ...projectOptions,
+        "captures-only": { type: "boolean", default: false },
+      },
     });
     return {
       name: "visual",
       ...parseStorybook(values),
       ...parseProject(values),
+      capturesOnly: values["captures-only"],
     };
   },
 };

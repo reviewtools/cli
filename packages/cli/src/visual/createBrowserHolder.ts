@@ -8,10 +8,18 @@ export interface BrowserHolder {
   close: () => Promise<void>;
 }
 
-/** Drawing only what moved leaves traces of what was there before. */
+const browserArguments = [
+  // Drawing only what moved leaves traces of what was there before.
+  "--disable-partial-raster",
+  // A page waits for many frames, and its clock does not follow them: they come
+  // as fast as they are drawn, not sixty times a second.
+  "--disable-frame-rate-limit",
+  "--disable-gpu-vsync",
+];
+
 const launchBrowser = async (): Promise<Browser> => {
   try {
-    return await chromium.launch({ args: ["--disable-partial-raster"] });
+    return await chromium.launch({ args: browserArguments });
   } catch (error) {
     if ((error as Error).message.includes("Executable doesn't exist")) {
       throw new CliError(
