@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.1](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.5.0...%40reviewtools%2Fcli%400.5.1) (2027-01-01)
+
+### Bug Fixes
+
+* a frame that goes to another site no longer stops the captures ([#13](https://github.com/reviewtools/cli/issues/13))
+* a story that never ends no longer holds the whole command ([#10](https://github.com/reviewtools/cli/issues/10))
+
+Version bump for dependency: @reviewtools/shared
+
+
 ## [0.5.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.4.1...%40reviewtools%2Fcli%400.5.0) (2027-01-01)
 
 ### Features
