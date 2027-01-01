@@ -52,6 +52,7 @@ export const runApi = async ({
   baseBranch,
   pullRequest,
   patterns,
+  skipsReview,
 }: ApiCommand & RunContext): Promise<void> => {
   const reporter = createMetricReporter({
     cwd,
@@ -78,5 +79,6 @@ export const runApi = async ({
       },
     ],
     exports,
+    skipsReview,
   });
 };

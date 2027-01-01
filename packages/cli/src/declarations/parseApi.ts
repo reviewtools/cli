@@ -7,11 +7,15 @@ import {
   parseProject,
   projectOptions,
   projectUsage,
+  reviewOptions,
+  reviewUsage,
 } from "../command/projectOptions.ts";
 
 export interface ApiCommand extends ProjectCommand {
   name: "api";
   patterns: string[];
+  /** No one has to accept what may break who uses the library. */
+  skipsReview: boolean;
 }
 
 const parseFiles = (positionals: string[]): string[] => {
@@ -38,18 +42,20 @@ Reads them with the TypeScript of the project: 5, 6, or 7.1 and later.
 
 Options:
 ${projectUsage}
+${reviewUsage}
 
 ${environmentUsage}`,
   parse: (args) => {
     const { values, positionals } = parseArgs({
       args,
       allowPositionals: true,
-      options: projectOptions,
+      options: { ...projectOptions, ...reviewOptions },
     });
     return {
       name: "api",
       ...parseProject(values),
       patterns: parseFiles(positionals),
+      skipsReview: values["no-review"],
     };
   },
 };

@@ -15,6 +15,7 @@ const run = (...patterns: string[]): Promise<void> =>
     baseBranch: "main",
     pullRequest: undefined,
     patterns,
+    skipsReview: false,
     cwd: repository.cwd,
     env: api.env,
   });
