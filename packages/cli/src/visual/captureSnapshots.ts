@@ -16,7 +16,9 @@ import type { PlannedPage, PlannedStory } from "./planPages.ts";
 import { planPages } from "./planPages.ts";
 import { createReactNativeDriver } from "./reactNativeDriver.ts";
 import type { StoryOutcome, StorybookDriver } from "./storybookDriver.ts";
+import { StuckStoryError } from "./StuckStoryError.ts";
 import { createWebDriver } from "./webDriver.ts";
+import { withStoryTimeout } from "./withStoryTimeout.ts";
 
 export interface CapturedSnapshot extends VisualSnapshot {
   image: Buffer;
@@ -24,7 +26,7 @@ export interface CapturedSnapshot extends VisualSnapshot {
 
 export interface CapturedStorybook {
   snapshots: CapturedSnapshot[];
-  /** Of the stories that are played and not compared. */
+  /** Of the stories without an image: played and not compared, or stuck. */
   failures: StoryFailure[];
 }
 
@@ -39,6 +41,7 @@ interface CaptureSnapshotsParams {
   modes: readonly ColorMode[];
   /** Without the stories that are played and not compared. */
   capturesOnly: boolean;
+  storyTimeoutMs?: number;
 }
 
 /**
@@ -48,8 +51,12 @@ interface CaptureSnapshotsParams {
  */
 const maxPages = availableParallelism() >= 8 ? 8 : 4;
 
+/** Far more than the slowest story needs, on the slowest machine. */
+const defaultStoryTimeoutMs = 2 * 60_000;
+
 interface CapturePageParams extends Pick<CaptureSnapshotsParams, "browsers"> {
   driver: StorybookDriver;
+  storyTimeoutMs: number;
   page: PlannedPage;
 }
 
@@ -65,28 +72,38 @@ const describeError = (outcome: StoryOutcome): string | undefined => {
 const capturePage = async ({
   browsers,
   driver,
+  storyTimeoutMs,
   page: { mode, stories },
 }: CapturePageParams): Promise<CapturedStorybook> => {
   const open = async (): Promise<OpenedStorybook> =>
     openStorybook({ browser: await browsers.getBrowser(), driver, mode });
   let storybook = await open();
+  const reopen = async (): Promise<void> => {
+    // Nothing is left to close after a crash.
+    await storybook.close().catch(() => {});
+    storybook = await open();
+  };
 
   /** The page of a story can crash: the ones before it are not lost for it. */
   const withNewPageOnFailure = async <Result>(
     { story, viewport }: PlannedStory,
     run: (opened: OpenedStorybook) => Promise<Result>,
   ): Promise<Result> => {
+    const runInTime = (): Promise<Result> =>
+      withStoryTimeout({
+        storyId: story.id,
+        timeoutMs: storyTimeoutMs,
+        run: () => run(storybook),
+      });
     try {
-      return await run(storybook);
+      return await runInTime();
     } catch (error) {
       const [reason = ""] = (error as Error).message.split("\n");
       console.warn(
         `${story.id} (${getVariantKey({ mode, viewport })}) shown again in a new page: ${reason}`,
       );
-      // Nothing is left to close after a crash.
-      await storybook.close().catch(() => {});
-      storybook = await open();
-      return run(storybook);
+      await reopen();
+      return runInTime();
     }
   };
 
@@ -119,30 +136,36 @@ const capturePage = async ({
           viewport: story.viewport ?? viewport,
         }),
       };
-      if (story.treatment === "check") {
-        const error = describeError(
-          await withNewTryOnFailure(
-            planned,
-            (opened) => opened.playStory(planned),
-            (outcome) => outcome,
-          ),
+      try {
+        if (story.treatment === "check") {
+          const error = describeError(
+            await withNewTryOnFailure(
+              planned,
+              (opened) => opened.playStory(planned),
+              (outcome) => outcome,
+            ),
+          );
+          if (error !== undefined) failures.push({ ...described, error });
+          continue;
+        }
+        const { image, isUnstable, outcome } = await withNewTryOnFailure(
+          planned,
+          (opened) => opened.captureStory(planned),
+          (captured) => captured.outcome,
         );
-        if (error !== undefined) failures.push({ ...described, error });
-        continue;
+        const error = describeError(outcome);
+        snapshots.push({
+          ...described,
+          hash: createHash("sha256").update(image).digest("hex"),
+          isUnstable,
+          ...(error === undefined ? {} : { error }),
+          image,
+        });
+      } catch (error) {
+        if (!(error instanceof StuckStoryError)) throw error;
+        failures.push({ ...described, error: error.message });
+        await reopen();
       }
-      const { image, isUnstable, outcome } = await withNewTryOnFailure(
-        planned,
-        (opened) => opened.captureStory(planned),
-        (captured) => captured.outcome,
-      );
-      const error = describeError(outcome);
-      snapshots.push({
-        ...described,
-        hash: createHash("sha256").update(image).digest("hex"),
-        isUnstable,
-        ...(error === undefined ? {} : { error }),
-        image,
-      });
     }
     return { snapshots, failures };
   } finally {
@@ -155,7 +178,7 @@ const createDriver = (source: StorybookSource): Promise<StorybookDriver> =>
     ? createWebDriver(source)
     : Promise.resolve(createReactNativeDriver(source.url));
 
-type ListStoriesParams = Omit<CapturePageParams, "page"> & {
+type ListStoriesParams = Omit<CapturePageParams, "page" | "storyTimeoutMs"> & {
   mode: ColorMode;
 };
 
@@ -179,6 +202,7 @@ export const captureSnapshots = async ({
   source,
   modes,
   capturesOnly,
+  storyTimeoutMs = defaultStoryTimeoutMs,
 }: CaptureSnapshotsParams): Promise<CapturedStorybook> => {
   const driver = await createDriver(source);
   try {
@@ -195,7 +219,9 @@ export const captureSnapshots = async ({
     });
     if (pages.length === 0) throw new CliError("No story to capture");
     const byPage = await Promise.all(
-      pages.map((page) => capturePage({ browsers, driver, page })),
+      pages.map((page) =>
+        capturePage({ browsers, driver, storyTimeoutMs, page }),
+      ),
     );
     return {
       snapshots: byPage.flatMap(({ snapshots }) => snapshots),

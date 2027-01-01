@@ -14,6 +14,7 @@ import {
 import type { PlannedStory } from "./planPages.ts";
 import type { StoryOutcome, StorybookDriver } from "./storybookDriver.ts";
 import { loadTimeoutMs } from "./storybookDriver.ts";
+import { waitForImages } from "./waitForImages.ts";
 
 /** Every run shows the same dates, on any day and on any machine. */
 const frozenTime = new Date("2026-01-15T10:00:00Z");
@@ -104,11 +105,8 @@ const waitForFrames = async (page: Page): Promise<void> => {
 const waitForContents = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all(
-      // A broken image is part of the story: it only has to be settled.
-      [...document.images].map((image) => image.decode().catch(() => {})),
-    );
   });
+  await waitForImages(page);
   await waitForFrames(page);
 };
 

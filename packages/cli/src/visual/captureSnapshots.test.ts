@@ -9,8 +9,8 @@ import { createBrowserHolder } from "./createBrowserHolder.ts";
 import type { DirectoryServer } from "./serveDirectory.ts";
 import { serveDirectory } from "./serveDirectory.ts";
 
-/** The smallest page that lists and shows stories, one of them animated. */
-const storybookPage = `<!doctype html>
+/** The smallest page that lists and shows stories, given as its source. */
+const createStorybookPage = (stories: string): string => `<!doctype html>
 <style>
   :root { color-scheme: light dark }
   @keyframes turn { to { transform: rotate(360deg) } }
@@ -18,19 +18,7 @@ const storybookPage = `<!doctype html>
 </style>
 <main></main>
 <script>
-  const stories = {
-    text: { html: "<p>Text</p>" },
-    spinner: { html: '<div class="spinner"></div>' },
-    clock: { html: "<p id=clock></p>", run: () => {
-      setInterval(() => {
-        const clock = document.getElementById("clock");
-        if (clock) clock.textContent = new Date().toISOString();
-      }, 100);
-    } },
-    themed: { html: "<p>Themed</p>", reviewtools: { modes: ["light", "dark"] } },
-    test: { html: "<p>Test</p>", reviewtools: { snapshot: false } },
-    left: { html: "<p>Left out</p>", reviewtools: { exclude: true } },
-  };
+  const stories = {${stories}};
   globalThis.__REVIEWTOOLS_STORYBOOK__ = {
     isReady: () => true,
     listStories: () => Object.entries(stories).map(([id, { reviewtools }]) => (
@@ -45,6 +33,32 @@ const storybookPage = `<!doctype html>
     },
   };
 </script>`;
+
+/** One of them animated, and one taller than any window. */
+const storybookPage = createStorybookPage(`
+    text: { html: "<p>Text</p>" },
+    spinner: { html: '<div class="spinner"></div>' },
+    gallery: { html: Array.from({ length: 40 }, (_, index) =>
+      '<img loading="lazy" style="display:block;width:100px;height:2000px" src="data:image/svg+xml,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 20"><rect width="1" height="20" fill="hsl(' + index * 9 + ' 50% 50%)"/></svg>') +
+      '">').join("") },
+    clock: { html: "<p id=clock></p>", run: () => {
+      setInterval(() => {
+        const clock = document.getElementById("clock");
+        if (clock) clock.textContent = new Date().toISOString();
+      }, 100);
+    } },
+    themed: { html: "<p>Themed</p>", reviewtools: { modes: ["light", "dark"] } },
+    test: { html: "<p>Test</p>", reviewtools: { snapshot: false } },
+    left: { html: "<p>Left out</p>", reviewtools: { exclude: true } },
+`);
+
+/** One never ends, and holds its page. */
+const stuckStorybookPage = createStorybookPage(`
+    before: { html: "<p>Before</p>" },
+    endless: { html: "<p>Endless</p>", run: () => { for (;;); } },
+    after: { html: "<p>After</p>" },
+`);
 
 const hasBrowser = await chromium.launch().then(
   async (browser) => {
@@ -62,6 +76,7 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), "reviewtools-capture-"));
     await writeFile(join(directory, "index.html"), storybookPage);
+    await writeFile(join(directory, "stuck.html"), stuckStorybookPage);
     server = await serveDirectory(directory);
   });
 
@@ -88,6 +103,8 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
     ).toEqual([
       "clock light-desktop",
       "clock light-mobile",
+      "gallery light-desktop",
+      "gallery light-mobile",
       "spinner light-desktop",
       "spinner light-mobile",
       "text light-desktop",
@@ -104,4 +121,26 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
       base.snapshots.map(({ hash }) => hash),
     );
   }, 120_000);
+
+  test("a story that never ends fails, and the others are captured", async () => {
+    const { snapshots, failures } = await captureSnapshots({
+      browsers,
+      source: { kind: "react-native", url: `${server.origin}/stuck.html` },
+      modes: ["light"],
+      capturesOnly: false,
+      storyTimeoutMs: 5000,
+    });
+    expect(new Set(snapshots.map(({ storyId }) => storyId))).toEqual(
+      new Set(["before", "after"]),
+    );
+    expect(snapshots).toHaveLength(4);
+    expect(
+      failures
+        .map(({ error, variantKey }) => `${variantKey}: ${error}`)
+        .toSorted(),
+    ).toEqual([
+      "light-desktop: Story endless was not over after 5 s",
+      "light-mobile: Story endless was not over after 5 s",
+    ]);
+  }, 60_000);
 });
