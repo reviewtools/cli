@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fshared%400.4.0...%40reviewtools%2Fshared%400.5.0) (2027-01-01)
+
+### Features
+
+* read one tool, project or story with status
+
 ## [0.4.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fshared%400.3.0...%40reviewtools%2Fshared%400.4.0) (2026-12-27)
 
 ### Features

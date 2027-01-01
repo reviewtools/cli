@@ -1,6 +1,6 @@
 {
   "name": "@reviewtools/shared",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Snapshot rules, metrics and report types of the reviewtools CLI",
   "homepage": "https://github.com/reviewtools/cli#readme",
   "bugs": "https://github.com/reviewtools/cli/issues",

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.0](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.4.1...%40reviewtools%2Fcli%400.5.0) (2027-01-01)
+
+### Features
+
+* add --no-review to api
+* read one tool, project or story with status
+* say which limit refused a report, with a warning in GitHub Actions
+
+Version bump for dependency: @reviewtools/shared
+
+
 ## [0.4.1](https://github.com/reviewtools/cli/compare/%40reviewtools%2Fcli%400.4.0...%40reviewtools%2Fcli%400.4.1) (2026-12-31)
 
 ### Bug Fixes
