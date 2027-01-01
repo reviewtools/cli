@@ -68,8 +68,8 @@ test("stories say what was asked for, then what is to review", () => {
   ).toEqual([
     "1111111, pull request 12: failing",
     "visual/ui: failing. 1 change to rework",
-    "  changes requested: UI/Field/Promo (light-mobile, added)",
-    "  to review: UI/Button/Preview (light-mobile, changed)",
+    "  changes requested: UI/Field/Promo (light-mobile, added) [ui-field--promo]",
+    "  for human review: UI/Button/Preview (light-mobile, changed) [ui-button--preview]",
     "  camille on UI/Field/Promo: The button leaves its field",
     "  failed: ui-dialog--opens: No dialog (light-mobile, light-desktop)",
     "  https://reviewtools.example/reports/1",
@@ -148,7 +148,7 @@ test("numbers say what waits for a verdict, or was refused", () => {
         ],
       }),
     ).slice(2);
-  expect(describe(null)).toEqual(["  to review: Total (+12.4 kB)"]);
+  expect(describe(null)).toEqual(["  for human review: Total (+12.4 kB)"]);
   expect(describe("changes-requested")).toEqual([
     "  changes requested: Total (+12.4 kB)",
   ]);
@@ -235,7 +235,7 @@ test("an api says what may break who uses it", () => {
   );
   expect(lines.slice(2)).toEqual([
     "  removed: close",
-    "  changed: createServer",
+    "  changed: createServer: function createServer(): void → function createServer(port: number): void",
     "  https://reviewtools.example/metrics/1",
   ]);
 });

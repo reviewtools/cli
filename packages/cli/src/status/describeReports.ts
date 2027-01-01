@@ -66,7 +66,12 @@ const describeDetails = (details: MetricDetails | null): string[] => {
     case "api-changes": {
       return [
         ...details.removed.map(({ name }) => `removed: ${name}`),
-        ...details.changed.map(({ name }) => `changed: ${name}`),
+        ...details.changed.map(
+          ({ name, before, after }) => `changed: ${name}: ${before} → ${after}`,
+        ),
+        ...(details.compatible ?? []).map(
+          ({ name }) => `changed, compatible: ${name}`,
+        ),
       ];
     }
     case "dependencies": {
@@ -93,7 +98,8 @@ const describeDrift = ({ metrics, drift }: NumbersReport): string[] => {
 const describeReview = ({ review }: NumbersReport): string[] => {
   // Undefined from a server older than this version of the CLI.
   if (!review || review.verdict === "accepted") return [];
-  const state = review.verdict === null ? "to review" : "changes requested";
+  const state =
+    review.verdict === null ? "for human review" : "changes requested";
   return review.changes.map(
     ({ name, unit, change }) =>
       `${state}: ${name} (${formatMetricChange(change, unit)})`,
@@ -110,13 +116,14 @@ const describeNumbers = (report: NumbersReport): string[][] => [
 ];
 
 const describeChange = ({
+  storyId,
   title,
   name,
   variantKey,
   status,
   verdict,
 }: StoryChange): string =>
-  `${verdict === "changes-requested" ? "changes requested" : "to review"}: ${title}/${name} (${variantKey}, ${status})`;
+  `${verdict === "changes-requested" ? "changes requested" : "for human review"}: ${title}/${name} (${variantKey}, ${status}) [${storyId}]`;
 
 /** Those a verdict is asked or given for; the accepted ones are done with. */
 const listOpenChanges = ({ status, changes }: StoriesReport): StoryChange[] =>

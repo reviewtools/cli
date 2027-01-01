@@ -27,7 +27,7 @@ export const createTestStories = (
   tool: "visual",
   project: "ui",
   status: "waiting",
-  summary: "1 change to review",
+  summary: "1 change for human review",
   url: "https://reviewtools.example/reports/1",
   changes: [createTestChange()],
   failures: [],

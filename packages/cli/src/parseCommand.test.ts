@@ -138,6 +138,15 @@ test.each([
     "--commit must be a commit, as 7 to 40 hex digits",
   ],
   [["status", "--images", ""], "--images must be a directory"],
+  [
+    ["status", "--tool", "stories"],
+    "--tool must be one of visual, api, coverage, dependencies, metrics, size, tests",
+  ],
+  [["status", "--project", "a b"], "--project must be the name of a project"],
+  [
+    ["status", "--tool", "api", "--story", "a"],
+    "--story goes with the tool visual",
+  ],
 ])("refuses %j", (args, error) => {
   expect(parseCommand(args)).toMatchObject({ ok: false, error });
 });
@@ -414,6 +423,7 @@ test("status reads the current commit by default, as text", () => {
       isWaiting: false,
       isJson: false,
       imagesDirectory: undefined,
+      selection: { tool: undefined, project: undefined, stories: [] },
     },
   });
   expect(

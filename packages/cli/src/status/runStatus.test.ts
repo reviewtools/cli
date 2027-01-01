@@ -37,6 +37,7 @@ const run = (overrides: Partial<StatusCommand> = {}): Promise<number> =>
     isWaiting: false,
     isJson: false,
     imagesDirectory: undefined,
+    selection: { tool: undefined, project: undefined, stories: [] },
     cwd: repository.cwd,
     env: api?.env ?? {},
     pollIntervalMs: 1,
@@ -167,6 +168,40 @@ test("downloads each image once, and says where it is", async () => {
   expect(readFileSync(button!.diff!, "utf8")).toBe("difference");
   expect(readFileSync(added!.after!, "utf8")).toBe("new");
   expect(listRequests()).toHaveLength(6);
+});
+
+test("downloads the images of a story alone, and says how to have them", async () => {
+  const reports = createTestReports({
+    status: "failing",
+    reports: [
+      createTestStories({
+        changes: [
+          createTestChange(),
+          createTestChange({ storyId: "ui-modal--open", headHash: hashC }),
+        ],
+      }),
+    ],
+  });
+  await start([reports, reports], {
+    [`/images/${hashA}`]: "before",
+    [`/images/${hashC}`]: "after",
+    [`/diffs/${hashA}/${hashC}`]: "difference",
+  });
+  await run();
+  expect(readOutput()).toContain("[ui-modal--open]");
+  expect(readOutput()).toContain("--images .reviewtools --story");
+
+  const selection = {
+    tool: undefined,
+    project: undefined,
+    stories: ["ui-modal--open"],
+  };
+  await run({ selection, imagesDirectory: ".reviewtools" });
+  expect(readdirSync(join(repository.cwd, ".reviewtools"))).toEqual([
+    "ui--ui-modal--open--light-mobile.after.png",
+    "ui--ui-modal--open--light-mobile.before.png",
+    "ui--ui-modal--open--light-mobile.diff.png",
+  ]);
 });
 
 test("without a story that changed, no directory is made", async () => {

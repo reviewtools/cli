@@ -7,6 +7,7 @@ import type { RunContext } from "../report/createMetricReporter.ts";
 import { describeReports } from "./describeReports.ts";
 import { downloadImages } from "./downloadImages.ts";
 import type { StatusCommand } from "./parseStatus.ts";
+import { selectReports } from "./selectReports.ts";
 import { waitForReports } from "./waitForReports.ts";
 
 interface RunStatusParams extends StatusCommand, RunContext {
@@ -26,11 +27,13 @@ export const runStatus = async ({
   isWaiting,
   isJson,
   imagesDirectory,
+  selection,
   pollIntervalMs,
 }: RunStatusParams): Promise<number> => {
   const client = createApiClient(readServer(env));
   const commit = findCommit({ cwd, env, commit: givenCommit });
-  const read = () => client.getCommitReports(commit);
+  const read = async () =>
+    selectReports(await client.getCommitReports(commit), selection);
   const commitReports = await (isWaiting
     ? waitForReports({ read, pollIntervalMs })
     : read());
@@ -47,6 +50,11 @@ export const runStatus = async ({
     for (const line of describeReports(shown)) console.log(line);
     if (directory !== undefined && hasChanges(shown)) {
       console.log(`Images in ${directory}`);
+    } else if (hasChanges(shown)) {
+      // Never with the id of a story in it: whoever wrote the code chose it.
+      console.log(
+        "Images of a story: add --images .reviewtools --story <the id in brackets>",
+      );
     }
   }
   return shown.status === "passing" ? 0 : 1;

@@ -174,12 +174,21 @@ export interface ApiExport {
   signature: string;
 }
 
+export interface ChangedExport {
+  name: string;
+  before: string;
+  after: string;
+}
+
 /** What a pull request does to what a library exports. */
 export interface ApiChanges {
   kind: "api-changes";
   added: ApiExport[];
   removed: ApiExport[];
-  changed: { name: string; before: string; after: string }[];
+  /** What may break who uses them. */
+  changed: ChangedExport[];
+  /** What only gained something optional. Absent of an older report. */
+  compatible?: ChangedExport[];
 }
 
 /** What to look at besides the numbers. */
