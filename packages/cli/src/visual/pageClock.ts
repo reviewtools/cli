@@ -80,9 +80,18 @@ const createTools = ([key, outcomeKey]: readonly [string, string]): void => {
     ),
   ];
 
+  /** A frame can go to another site after it was listed, out of reach then. */
+  const findClock = (each: Window): ClockWindow["__pwClock"] => {
+    try {
+      return (each as unknown as ClockWindow).__pwClock;
+    } catch {
+      return undefined;
+    }
+  };
+
   const runFor = async (elapsedMs: number): Promise<void> => {
     for (const each of listWindows(globalThis.window)) {
-      const clock = (each as unknown as ClockWindow).__pwClock;
+      const clock = findClock(each);
       if (clock) await clock.controller.runFor(elapsedMs);
       else if (each === globalThis.window) throw new Error("No clock to move");
     }
