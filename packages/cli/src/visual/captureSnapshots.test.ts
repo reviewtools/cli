@@ -34,14 +34,10 @@ const createStorybookPage = (stories: string): string => `<!doctype html>
   };
 </script>`;
 
-/** One of them animated, and one taller than any window. */
+/** One of them animated. */
 const storybookPage = createStorybookPage(`
     text: { html: "<p>Text</p>" },
     spinner: { html: '<div class="spinner"></div>' },
-    gallery: { html: Array.from({ length: 40 }, (_, index) =>
-      '<img loading="lazy" style="display:block;width:100px;height:2000px" src="data:image/svg+xml,' +
-      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 20"><rect width="1" height="20" fill="hsl(' + index * 9 + ' 50% 50%)"/></svg>') +
-      '">').join("") },
     clock: { html: "<p id=clock></p>", run: () => {
       setInterval(() => {
         const clock = document.getElementById("clock");
@@ -53,10 +49,17 @@ const storybookPage = createStorybookPage(`
     left: { html: "<p>Left out</p>", reviewtools: { exclude: true } },
 `);
 
-/** One never ends, and holds its page. */
+/**
+ * Two never end: one holds its page, the other has lazy images that are out of
+ * sight even in the tallest window, which the browser never loads.
+ */
 const stuckStorybookPage = createStorybookPage(`
     before: { html: "<p>Before</p>" },
     endless: { html: "<p>Endless</p>", run: () => { for (;;); } },
+    gallery: { html: Array.from({ length: 40 }, (_, index) =>
+      '<img loading="lazy" style="display:block;width:100px;height:2000px" src="data:image/svg+xml,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 20"><rect width="1" height="20" fill="hsl(' + index * 9 + ' 50% 50%)"/></svg>') +
+      '">').join("") },
     after: { html: "<p>After</p>" },
 `);
 
@@ -103,8 +106,6 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
     ).toEqual([
       "clock light-desktop",
       "clock light-mobile",
-      "gallery light-desktop",
-      "gallery light-mobile",
       "spinner light-desktop",
       "spinner light-mobile",
       "text light-desktop",
@@ -136,11 +137,13 @@ describe.skipIf(!hasBrowser)("captureSnapshots", () => {
     expect(snapshots).toHaveLength(4);
     expect(
       failures
-        .map(({ error, variantKey }) => `${variantKey}: ${error}`)
+        .map(({ error, variantKey }) => `${error} (${variantKey})`)
         .toSorted(),
     ).toEqual([
-      "light-desktop: Story endless was not over after 5 s",
-      "light-mobile: Story endless was not over after 5 s",
+      "Story endless was not over after 5 s (light-desktop)",
+      "Story endless was not over after 5 s (light-mobile)",
+      "Story gallery was not over after 5 s (light-desktop)",
+      "Story gallery was not over after 5 s (light-mobile)",
     ]);
   }, 60_000);
 });
