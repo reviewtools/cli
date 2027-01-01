@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:js-lib", "github>christophehurpeau/renovate-presets"],
+  "packageRules": [
+    {
+      "description": "renovate-presets leaves these devDependencies to the @pob/root update, which this repository does not have: update them here",
+      "matchDepTypes": ["devDependencies"],
+      "matchDepNames": ["typescript", "vitest"],
+      "enabled": true
+    },
+    {
+      "description": "typescript is an optional peer the consumer installs and picks itself: keep the widest peer range, raise it by hand for a needed feature or a breaking change",
+      "matchDepTypes": ["peerDependencies"],
+      "matchPackageNames": ["typescript"],
+      "enabled": false
+    }
+  ]
+}
