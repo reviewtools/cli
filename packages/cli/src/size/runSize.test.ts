@@ -1,5 +1,6 @@
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { LimitReachedError } from "../LimitReachedError.ts";
 import type { FakeApi } from "../testing/startFakeApi.ts";
 import { startFakeApi } from "../testing/startFakeApi.ts";
 import type { TestRepository } from "../testing/createTestRepository.ts";
@@ -131,12 +132,11 @@ test("a pull request is not the mainline", async () => {
   });
 });
 
-test("a limit that is reached fails nothing", async () => {
+test("says which limit is reached", async () => {
   api = await startFakeApi({ isLimitReached: true });
-  await runSize({ ...command, cwd: repository.cwd, env: api.env });
-  expect(vi.mocked(console.warn).mock.calls).toEqual([
-    ["Not sent: the limit is reached."],
-  ]);
+  await expect(
+    runSize({ ...command, cwd: repository.cwd, env: api.env }),
+  ).rejects.toThrow(new LimitReachedError("come back tomorrow"));
 });
 
 test("the modules of a bundle come after its files, without its maps", async () => {

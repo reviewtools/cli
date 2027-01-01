@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { LimitReachedError } from "../LimitReachedError.ts";
 import type { ApiClient } from "../api/createApiClient.ts";
 import { sendReport } from "./sendReport.ts";
 
@@ -14,7 +15,7 @@ const summary = {
 const createClient = (overrides: Partial<ApiClient>): ApiClient => ({
   createReport: () =>
     Promise.resolve({ reportId: "report", missingHashes: ["a", "b"] }),
-  sendImage: () => Promise.resolve(true),
+  sendImage: () => Promise.resolve(),
   finishReport: () => Promise.resolve(),
   getReport: () =>
     Promise.resolve({
@@ -22,8 +23,8 @@ const createClient = (overrides: Partial<ApiClient>): ApiClient => ({
       state: { status: "done", summary },
       url: "https://reviewtools.example/report",
     }),
-  createMetricReport: () => Promise.resolve(undefined),
-  sendComment: () => Promise.resolve(true),
+  createMetricReport: () => Promise.reject(new Error("Not asked for")),
+  sendComment: () => Promise.resolve(),
   checkAccess: () => Promise.reject(new Error("Not asked for")),
   getCommitReports: () => Promise.reject(new Error("Not asked for")),
   getImage: () => Promise.resolve(undefined),
@@ -48,20 +49,17 @@ const send = (client: ApiClient): ReturnType<typeof sendReport> =>
   });
 
 test("sends the images the server misses, then waits for the comparison", async () => {
-  const sendImage = vi.fn<ApiClient["sendImage"]>(() => Promise.resolve(true));
-  expect(await send(createClient({ sendImage }))).toEqual({
-    status: "done",
-    summary,
-  });
+  const sendImage = vi.fn<ApiClient["sendImage"]>(() => Promise.resolve());
+  expect(await send(createClient({ sendImage }))).toEqual(summary);
   expect(sendImage.mock.calls.map(([{ hash }]) => hash)).toEqual(["a", "b"]);
 });
 
-test("a limit reached on the way ends the report, not the CI", async () => {
+test("a limit reached on the way ends the report", async () => {
   const finishReport = vi.fn<ApiClient["finishReport"]>();
-  expect(
-    await send(
-      createClient({ sendImage: () => Promise.resolve(false), finishReport }),
-    ),
-  ).toEqual({ status: "limit-reached" });
+  const sendImage = (): Promise<void> =>
+    Promise.reject(new LimitReachedError());
+  await expect(send(createClient({ sendImage, finishReport }))).rejects.toThrow(
+    LimitReachedError,
+  );
   expect(finishReport).not.toHaveBeenCalled();
 });

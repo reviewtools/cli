@@ -1,5 +1,4 @@
 import { createApiClient } from "../api/createApiClient.ts";
-import { limitReachedMessage } from "../api/limitReachedMessage.ts";
 import { readServer } from "../api/readServer.ts";
 import { readCommit } from "../git/readCommit.ts";
 import type { CapturedStorybook } from "./captureSnapshots.ts";
@@ -38,10 +37,7 @@ export const runVisual = async ({
   // What can be wrong is said before the captures.
   const client = createApiClient(readServer(env));
   const commit = readCommit({ cwd, env, baseBranch, pullRequest });
-  if (!(await client.checkAccess(commit.commit))) {
-    console.warn(limitReachedMessage);
-    return;
-  }
+  await client.checkAccess(commit.commit);
 
   const { snapshots, failures } = await captureAll({
     source,
@@ -55,18 +51,14 @@ export const runVisual = async ({
     for (const failure of failedStories) console.warn(`  ${failure}`);
   }
 
-  const report = await sendReport({
+  const summary = await sendReport({
     client,
     commit,
     project,
     snapshots,
     failures,
   });
-  if (report.status === "limit-reached") {
-    console.warn(limitReachedMessage);
-    return;
-  }
-  const { changed, added, removed, unchanged, unstable } = report.summary;
+  const { changed, added, removed, unchanged, unstable } = summary;
   console.log(
     `${changed} changed, ${added} added, ${removed} removed, ${unchanged} unchanged, ${unstable} unstable`,
   );

@@ -53,7 +53,9 @@ export const startFakeApi = async ({
         body,
       });
       if (isLimitReached) {
-        response.writeHead(402).end('{"error":"limit-reached"}');
+        response
+          .writeHead(402)
+          .end('{"error":"quota-reached","message":"come back tomorrow"}');
       } else if (method === "POST" && url === "/api/cli/metric-reports") {
         const { metrics } = body as MetricReportInput;
         response.writeHead(201).end(

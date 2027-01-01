@@ -1,4 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
+import type { VisualReportInput } from "@reviewtools/shared";
+import { LimitReachedError } from "../LimitReachedError.ts";
 import { createApiClient } from "./createApiClient.ts";
 import { createSecretCredentials } from "./credentials.ts";
 
@@ -74,22 +76,29 @@ test("says before the captures who has no access, and who is over a limit", asyn
   await expect(client.checkAccess("abc")).rejects.toThrow(
     "REVIEWTOOLS_TOKEN is not the token of a repository",
   );
-  expect(await client.checkAccess("abc")).toBe(false);
-  expect(await client.checkAccess("abc")).toBe(true);
+  await expect(client.checkAccess("abc")).rejects.toThrow(LimitReachedError);
+  await client.checkAccess("abc");
 });
 
-test("a report over the limit is not an error", async () => {
-  answer(new Response("{}", { status: 402 }));
-  expect(
-    await client.createReport({
-      commit: "1".repeat(40),
-      branch: "main",
-      ancestors: [],
-      project: "ui",
-      snapshots: [],
-      failures: [],
-    }),
-  ).toBe(undefined);
+test("says which limit a report is over, when the server does", async () => {
+  const input: VisualReportInput = {
+    commit: "1".repeat(40),
+    branch: "main",
+    ancestors: [],
+    project: "ui",
+    snapshots: [],
+    failures: [],
+  };
+  answer(
+    new Response('{"message":"come back tomorrow"}', { status: 402 }),
+    new Response("no json", { status: 402 }),
+  );
+  await expect(client.createReport(input)).rejects.toThrow(
+    new LimitReachedError("come back tomorrow"),
+  );
+  await expect(client.createReport(input)).rejects.toThrow(
+    new LimitReachedError(),
+  );
 });
 
 test("says which server does not answer", async () => {
@@ -99,13 +108,9 @@ test("says which server does not answer", async () => {
   );
 });
 
-test("a comment over the limit is not an error", async () => {
+test("a comment can be over a limit", async () => {
   answer(new Response("{}", { status: 402 }));
-  expect(
-    await client.sendComment({
-      pullRequest: 12,
-      key: "preview",
-      body: "Ready",
-    }),
-  ).toBe(false);
+  await expect(
+    client.sendComment({ pullRequest: 12, key: "preview", body: "Ready" }),
+  ).rejects.toThrow(LimitReachedError);
 });

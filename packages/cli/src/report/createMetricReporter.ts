@@ -4,7 +4,6 @@ import type {
   MetricTool,
 } from "@reviewtools/shared";
 import { createApiClient } from "../api/createApiClient.ts";
-import { limitReachedMessage } from "../api/limitReachedMessage.ts";
 import { readServer } from "../api/readServer.ts";
 import type { ProjectCommand } from "../command/projectOptions.ts";
 import { readCommit } from "../git/readCommit.ts";
@@ -69,10 +68,6 @@ export const createMetricReporter = ({
         ...(coverage ? { coverage } : {}),
         ...(packages ? { packages } : {}),
       });
-      if (!report) {
-        console.warn(limitReachedMessage);
-        return;
-      }
       console.log(report.url);
       for (const line of describeMetricReport(report)) console.log(line);
     },

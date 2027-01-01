@@ -12,10 +12,6 @@ const parallelUploads = 6;
 const pollIntervalMs = 1000;
 const comparisonTimeoutMs = 10 * 60_000;
 
-export type SentReport =
-  | { status: "done"; summary: VisualSummary }
-  | { status: "limit-reached" };
-
 interface SendReportParams {
   client: ApiClient;
   commit: CommitInput;
@@ -46,34 +42,36 @@ export const sendReport = async ({
   project,
   snapshots,
   failures,
-}: SendReportParams): Promise<SentReport> => {
+}: SendReportParams): Promise<VisualSummary> => {
   const created = await client.createReport({
     ...commit,
     project,
     snapshots: snapshots.map(({ image, ...snapshot }) => snapshot),
     failures,
   });
-  if (!created) return { status: "limit-reached" };
 
   const { reportId, missingHashes } = created;
   console.log(`Sending ${missingHashes.length} new images`);
   const images = new Map(snapshots.map(({ hash, image }) => [hash, image]));
   const remaining = missingHashes.values();
-  let isLimitReached = false;
+  let hasFailed = false;
   const sendRemaining = async (): Promise<void> => {
     for (const hash of remaining) {
-      if (isLimitReached) return;
+      if (hasFailed) return;
       const image = images.get(hash);
       if (!image) throw new Error(`The server asks for an unknown ${hash}`);
-      if (!(await client.sendImage({ reportId, hash, image }))) {
-        isLimitReached = true;
+      try {
+        await client.sendImage({ reportId, hash, image });
+      } catch (error) {
+        // The others stop too.
+        hasFailed = true;
+        throw error;
       }
     }
   };
   // They share the iterator: each takes the next image once done with its own.
   await Promise.all(Array.from({ length: parallelUploads }, sendRemaining));
-  if (isLimitReached) return { status: "limit-reached" };
 
   await client.finishReport(reportId);
-  return { status: "done", summary: await waitForSummary(client, reportId) };
+  return waitForSummary(client, reportId);
 };

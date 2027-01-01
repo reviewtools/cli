@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { CliError } from "./CliError.ts";
+import { LimitReachedError } from "./LimitReachedError.ts";
 import { runComment } from "./comment/runComment.ts";
 import { runCoverage } from "./coverage/runCoverage.ts";
 import { runDependencies } from "./dependencies/runDependencies.ts";
@@ -10,6 +11,7 @@ import type { Command } from "./parseCommand.ts";
 import { parseCommand } from "./parseCommand.ts";
 import { runSize } from "./size/runSize.ts";
 import { runStatus } from "./status/runStatus.ts";
+import { tellLimitReached } from "./tellLimitReached.ts";
 import { runTests } from "./tests/runTests.ts";
 
 /** Resolves to the exit code. What needs a browser is loaded when it is used. */
@@ -76,9 +78,14 @@ if (parsed.ok) {
   try {
     process.exitCode = await runCommand(parsed.command);
   } catch (error) {
-    if (!(error instanceof CliError)) throw error;
-    console.error(error.message);
-    process.exitCode = 1;
+    if (error instanceof LimitReachedError) {
+      tellLimitReached({ error, env: process.env });
+    } else if (error instanceof CliError) {
+      console.error(error.message);
+      process.exitCode = 1;
+    } else {
+      throw error;
+    }
   }
 } else {
   console.error(`${parsed.error}\n\n${parsed.usage}`);

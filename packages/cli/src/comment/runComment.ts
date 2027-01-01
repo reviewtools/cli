@@ -3,7 +3,6 @@ import { text } from "node:stream/consumers";
 import { commentLimits } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
 import { createApiClient } from "../api/createApiClient.ts";
-import { limitReachedMessage } from "../api/limitReachedMessage.ts";
 import { readServer } from "../api/readServer.ts";
 import { readTextFile } from "../files/readTextFile.ts";
 import { readPullRequest } from "../git/readPullRequest.ts";
@@ -44,12 +43,11 @@ export const runComment = async ({
       `The comment has ${body.length} characters, over the limit of ${commentLimits.bodyLength}`,
     );
   }
-  const isSent = await client.sendComment({
+  await client.sendComment({
     pullRequest,
     key,
     ...(title === undefined ? {} : { title }),
     body,
   });
-  if (isSent) console.log(`Commented on the pull request ${pullRequest}`);
-  else console.warn(limitReachedMessage);
+  console.log(`Commented on the pull request ${pullRequest}`);
 };

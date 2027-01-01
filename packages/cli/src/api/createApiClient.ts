@@ -9,6 +9,7 @@ import type {
   VisualReportInput,
 } from "@reviewtools/shared";
 import { CliError } from "../CliError.ts";
+import { LimitReachedError } from "../LimitReachedError.ts";
 import type { Credentials } from "./credentials.ts";
 
 const maxAttempts = 3;
@@ -16,26 +17,20 @@ const requestTimeoutMs = 60_000;
 /** How long a busy server is waited for, over all the attempts of a request. */
 const maxBusyMs = 10 * 60_000;
 
+/** Each rejects with a `LimitReachedError` when the server takes no more. */
 export interface ApiClient {
   /**
-   * Rejects when the server does not know who asks: said before the long work,
-   * not after. False when it takes nothing from them.
+   * Rejects when the server does not know who asks, or takes nothing from them:
+   * said before the long work, not after.
    */
-  checkAccess: (commit: string) => Promise<boolean>;
-  /** Undefined when the server takes no more images. */
-  createReport: (
-    input: VisualReportInput,
-  ) => Promise<CreatedReport | undefined>;
-  /** False when the server takes no more images. */
-  sendImage: (params: SendImageParams) => Promise<boolean>;
+  checkAccess: (commit: string) => Promise<void>;
+  createReport: (input: VisualReportInput) => Promise<CreatedReport>;
+  sendImage: (params: SendImageParams) => Promise<void>;
   finishReport: (reportId: string) => Promise<void>;
   getReport: (reportId: string) => Promise<ReportView>;
-  /** Compared at once. Undefined when the server takes no more reports. */
-  createMetricReport: (
-    input: MetricReportInput,
-  ) => Promise<MetricReportView | undefined>;
-  /** False when the server takes no more comments. */
-  sendComment: (input: PullRequestCommentInput) => Promise<boolean>;
+  /** Compared at once. */
+  createMetricReport: (input: MetricReportInput) => Promise<MetricReportView>;
+  sendComment: (input: PullRequestCommentInput) => Promise<void>;
   /** What the reports of a commit say now. */
   getCommitReports: (commit: string) => Promise<CommitReports>;
   /** Undefined when the server does not have it, or not any more. */
@@ -81,6 +76,18 @@ const readRetryAfter = ({ status, headers }: Response): number | undefined => {
   if (status !== 429 && status !== 503) return undefined;
   const seconds = Number(headers.get("retry-after") ?? Number.NaN);
   return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined;
+};
+
+/** What the server says of a limit, if it says which one. */
+const readReason = (answer: string): string | undefined => {
+  try {
+    const { message } = JSON.parse(answer) as { message?: unknown };
+    return typeof message === "string" && message !== ""
+      ? message.slice(0, 300)
+      : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /**
@@ -148,6 +155,9 @@ export const createApiClient = ({
 
   const expectOk = async (response: Response): Promise<Response> => {
     if (response.ok) return response;
+    if (response.status === 402) {
+      throw new LimitReachedError(readReason(await response.text()));
+    }
     if (response.status === 401) {
       throw new CliError(credentials.refusedMessage);
     }
@@ -166,9 +176,7 @@ export const createApiClient = ({
         method: "GET",
         path: `/commits/${commit}`,
       });
-      if (response.status === 402) return false;
       await expectOk(response);
-      return true;
     },
 
     createReport: async (input) => {
@@ -177,7 +185,6 @@ export const createApiClient = ({
         path: "/visual-reports",
         body: toJsonBody(input),
       });
-      if (response.status === 402) return undefined;
       await expectOk(response);
       return (await response.json()) as CreatedReport;
     },
@@ -188,9 +195,7 @@ export const createApiClient = ({
         path: `/visual-reports/${reportId}/images/${hash}`,
         body: { type: "image/png", content: new Uint8Array(image) },
       });
-      if (response.status === 402) return false;
       await expectOk(response);
-      return true;
     },
 
     finishReport: async (reportId) => {
@@ -216,7 +221,6 @@ export const createApiClient = ({
         path: "/metric-reports",
         body: toJsonBody(input),
       });
-      if (response.status === 402) return undefined;
       await expectOk(response);
       return (await response.json()) as MetricReportView;
     },
@@ -227,9 +231,7 @@ export const createApiClient = ({
         path: "/comments",
         body: toJsonBody(input),
       });
-      if (response.status === 402) return false;
       await expectOk(response);
-      return true;
     },
 
     getCommitReports: async (commit) => {
