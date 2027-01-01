@@ -1,4 +1,5 @@
 import type { Page } from "playwright";
+import { StuckStoryError } from "./StuckStoryError.ts";
 import type { StoryOutcome } from "./storybookDriver.ts";
 import { readOutcomeKey } from "./storybookDriver.ts";
 
@@ -198,5 +199,5 @@ export const waitForStory = async ({
     if (answer.outcome) return answer.outcome;
     ({ elapsedMs } = answer);
   }
-  throw new Error(`Story ${storyId} did not render`);
+  throw new StuckStoryError(`Story ${storyId} did not render`);
 };

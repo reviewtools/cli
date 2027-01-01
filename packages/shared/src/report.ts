@@ -19,7 +19,7 @@ export interface VisualSnapshot {
   error?: string;
 }
 
-/** A story whose rendering or `play` function threw. */
+/** A story whose rendering or `play` function threw, or never ended. */
 export interface StoryFailure {
   storyId: string;
   title: string;
@@ -41,7 +41,7 @@ export interface VisualReportInput extends CommitInput {
   /** The part of the repository captured: a package of a monorepo. */
   project: string;
   snapshots: VisualSnapshot[];
-  /** Of the stories that are played and not compared. */
+  /** Of the stories without an image: played and not compared, or stuck. */
   failures: StoryFailure[];
 }
 
