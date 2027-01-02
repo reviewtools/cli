@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@pob/version':
-        specifier: 10.1.0
-        version: 10.1.0
+        specifier: 10.3.0
+        version: 10.3.0
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
@@ -309,8 +309,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@pob/version@10.1.0':
-    resolution: {integrity: sha512-6Qnps4gndoI+u3UlQI5gbKn8C5UpbgrrFZiNF37hPMyIEU0bUgxuhytq7H8phB8QevlCixCzjrlJ9VXgAaP55A==}
+  '@pob/version@10.3.0':
+    resolution: {integrity: sha512-hufCEhgz6I4J7xnDyY6+t2apIXwUiyRLbdOkvta5sutXcwTlfjGIjXVUwlfKFBi9u33+GW0XUrp7/4j3/jM7rA==}
     engines: {node: ^24.24.0 || >=26.15.0}
     hasBin: true
 
@@ -732,20 +732,20 @@ packages:
     cpu: [x64, arm64]
     os: [win32]
 
-  nightingale-levels@19.0.0:
-    resolution: {integrity: sha512-Y5sQEaWgZN33OzvDLK6u5sYuVvr5iyCpJLQvmmXFS1jkLTa/k2xlclYbBgG9DOUsks1O9M9uO+vwoUxVsyAzpA==}
+  nightingale-levels@19.0.1:
+    resolution: {integrity: sha512-ayR/v4O4D4CR8VKxD9ZD/+LgCxKxHK4NGBhI4Oa3MBNEGFU3j4KO39CVGfav3GQWCaK5/dZr28vs9cl6DUIStw==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
-  nightingale-logger@19.0.0:
-    resolution: {integrity: sha512-yltS+E0c6ljigL3Vvl7G50HZ3MfW8PntVaIwI8tJ+omQu+XeRWWLqtaJRX3FQcWhTCYTQdpp3CLsOE5pxeZ2fQ==}
+  nightingale-logger@19.0.1:
+    resolution: {integrity: sha512-j53Lov4jV1BNuyqV9DNL1dD6OvoM8JfyWTDOOaeRF2DV9XYF8OtIlAWCawVBRw5Fmn3otwgcEaEOzOHb1Fnr+Q==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
-  nightingale-types@19.0.0:
-    resolution: {integrity: sha512-BoKo6+gKoJ9YKUFj3HJ10hL6XohrIwDZpzuEg3zxyF12X9M6rHV/ORABNkMeh45HG40q+mVae5kDgaQsjHWk0A==}
+  nightingale-types@19.0.1:
+    resolution: {integrity: sha512-22AS2nM5vkfrkPZWXw5YyO+J6CXEYbHCJdd7IFUNaGe9GLINjIZGX95MpEiqsk0XF0hL7P8PZUwMVEbgvfkL3Q==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
-  nightingale@19.0.0:
-    resolution: {integrity: sha512-DLmEHXIUOCQcMD6VsZNB4QBsEnpopekMOueuKByt9F6KKgXKS6QNHKSC9PrbKkSAJ2dvwY7BmLlzSsrzJTA+pw==}
+  nightingale@19.0.1:
+    resolution: {integrity: sha512-LfZE6CJJKVxTH8wc3Jc5GaVZqVOlXbTCa7FvD+Do6HvupKCjDVx6fiwmIOFZ0KSSKJV0iTI+VsIF8Uwy/Jf8wQ==}
     engines: {node: ^24.24.0 || >=26.15.0}
 
   obug@3.0.0:
@@ -1065,14 +1065,14 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.99.0':
     optional: true
 
-  '@pob/version@10.1.0':
+  '@pob/version@10.3.0':
     dependencies:
       commander: 15.1.0
       conventional-changelog-conventionalcommits: 10.4.3
       conventional-changelog-preset-loader: 6.0.1
       conventional-changelog-writer: 9.3.0
       conventional-commits-parser: 7.1.6
-      nightingale: 19.0.0
+      nightingale: 19.0.1
       semver: 7.8.6
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
@@ -1322,25 +1322,25 @@ snapshots:
   napi-windows-process-start-time@0.1.0:
     optional: true
 
-  nightingale-levels@19.0.0: {}
+  nightingale-levels@19.0.1: {}
 
-  nightingale-logger@19.0.0:
+  nightingale-logger@19.0.1:
     dependencies:
       '@types/node': 24.19.5
-      nightingale-levels: 19.0.0
-      nightingale-types: 19.0.0
+      nightingale-levels: 19.0.1
+      nightingale-types: 19.0.1
 
-  nightingale-types@19.0.0:
+  nightingale-types@19.0.1:
     dependencies:
-      nightingale-levels: 19.0.0
+      nightingale-levels: 19.0.1
 
-  nightingale@19.0.0:
+  nightingale@19.0.1:
     dependencies:
       '@types/node': 24.19.5
       ansi-styles: 7.0.0
-      nightingale-levels: 19.0.0
-      nightingale-logger: 19.0.0
-      nightingale-types: 19.0.0
+      nightingale-levels: 19.0.1
+      nightingale-logger: 19.0.1
+      nightingale-types: 19.0.1
 
   obug@3.0.0: {}
 
