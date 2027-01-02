@@ -40,21 +40,19 @@ const replaceInSegment = (segment: string): string => {
   if (/^[\w-]{21}$/.test(segment) && /\d.*\d/.test(segment)) {
     if (!segment.split(/[-_]/).every(hasOneNumber)) return "[hash]";
   }
-  return (
-    segment
-      // The 8 characters most bundlers end a name with. They may hold a `-` or a
-      // `_`, so they are looked for before the name is split at those.
-      .replace(
-        /(^|[-._])([\w-]{8})(?=(?:\.[a-z]\w*)+$)/,
-        (match, separator: string, text: string, offset: number) =>
-          isShortHash(text, segment.slice(0, offset))
-            ? `${separator}[hash]`
-            : match,
-      )
-      .replaceAll(/[\dA-Za-z]{6,}/g, (text) =>
-        hasOneNumber(text) ? text : "[hash]",
-      )
-  );
+  return segment
+    // The 8 characters most bundlers end a name with. They may hold a `-` or a
+    // `_`, so they are looked for before the name is split at those.
+    .replace(
+      /(^|[-._])([\w-]{8})(?=(?:\.[a-z]\w*)+$)/,
+      (match, separator: string, text: string, offset: number) =>
+        isShortHash(text, segment.slice(0, offset))
+          ? `${separator}[hash]`
+          : match,
+    )
+    .replaceAll(/[\dA-Za-z]{6,}/g, (text) =>
+      hasOneNumber(text) ? text : "[hash]",
+    );
 };
 
 /**

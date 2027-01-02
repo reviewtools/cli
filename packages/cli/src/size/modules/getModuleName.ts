@@ -17,13 +17,11 @@ const cleanPath = ({ source, directory, cwd }: GetModuleNameParams): string => {
   const virtual = source.lastIndexOf("\0");
   if (virtual !== -1) return source.slice(virtual + 1);
   if (/^[a-z][\w+.-]+:\/\//i.test(source) && !source.startsWith("file:")) {
-    return (
-      source
-        // `webpack://name/./src`, `turbopack:///[project]/src`
-        .replace(/^[^:]+:\/\/[^/]*\//, "")
-        // A layer of webpack: `(app-pages-browser)/./src`
-        .replace(/^(?:\([\w-]+\)|\[[\w-]+\])\//, "")
-    );
+    return source
+      // `webpack://name/./src`, `turbopack:///[project]/src`
+      .replace(/^[^:]+:\/\/[^/]*\//, "")
+      // A layer of webpack: `(app-pages-browser)/./src`
+      .replace(/^(?:\([\w-]+\)|\[[\w-]+\])\//, "");
   }
   const path = source.replace(/^file:\/\/[^/]*/, "");
   return relative(cwd, resolve(directory, path)).split(sep).join("/");
